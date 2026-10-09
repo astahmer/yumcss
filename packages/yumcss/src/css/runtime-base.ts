@@ -81,7 +81,11 @@ export interface RuntimeCssContext {
 	readonly flatten: (style: StyleObject) => FlatStyles;
 	readonly expandRaw: (style: StyleObject) => StyleObject;
 	readonly assign: (...styles: Array<StyleObject>) => StyleObject;
-	readonly resolveRuntimeValue?: (property: string, value: string | number) => string;
+	/**
+	 * Optional resolver, declared required with `undefined` so `exactOptionalPropertyTypes` accepts the context
+	 * built from an optional parameter without changing what the runtime stores.
+	 */
+	readonly resolveRuntimeValue: ((property: string, value: string | number) => string) | undefined;
 }
 
 /** One independently replaceable method installation for the CSS runtime. */

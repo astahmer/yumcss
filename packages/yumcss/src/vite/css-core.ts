@@ -37,6 +37,8 @@ export interface CssExtractorCore {
 	load(id: string): string | null;
 	/** Render a virtual stylesheet from the host bundler's reachable source files. */
 	loadForFiles(id: string, sourceFiles: Array<string>): string | null;
+	/** Whether the extractor's `include`/`exclude` scans this file (queries and hashes are ignored). */
+	isScanned(file: string): boolean;
 	invalidate(file: string): void;
 }
 
@@ -589,6 +591,10 @@ ${split.routes.get(route.name) ?? ""}`;
 				return collectSplit(sourceFiles).routes.get(name) ?? "";
 			}
 			return null;
+		},
+		isScanned(file: string) {
+			// HMR hands over the requested id, which may carry a query or hash.
+			return workspace.isScanned(file.split(/[?#]/u, 1)[0]!);
 		},
 		invalidate(file: string) {
 			// The next load re-scans the changed file and refreshes the rendered

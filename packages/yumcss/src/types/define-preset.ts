@@ -183,7 +183,11 @@ export function preset<
 	strict: EffectiveStrict<TPreset>;
 	_config: TConfig;
 	tokens: TTokens;
-	web?: TWeb;
+	/**
+	 * An omitted `web` is `never`, not `undefined`: `CssPreset.web` is `web?: PresetWeb`, and
+	 * `exactOptionalPropertyTypes` refuses `undefined` there.
+	 */
+	web?: Exclude<TWeb, undefined>;
 } {
 	const runtimePreset = {
 		...preset,
@@ -196,7 +200,7 @@ export function preset<
 		strict: EffectiveStrict<TPreset>;
 		_config: TConfig;
 		tokens: TTokens;
-		web?: TWeb;
+		web?: Exclude<TWeb, undefined>;
 	};
 }
 

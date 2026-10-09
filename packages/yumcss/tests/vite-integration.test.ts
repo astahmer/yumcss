@@ -27,6 +27,7 @@ import { createCss } from "../src/css/create-css.ts";
 import { createDesignCss } from "../src/design/index.ts";
 import { defaultPreset } from "../src/preset/default.ts";
 import { yumcssExtractVite } from "../src/vite/css.ts";
+import { createCssExtractorPluginCore } from "../src/vite/css-core.ts";
 import { createYumCSSEngineContext } from "../src/vite/engine-context.ts";
 import { yumcssVite } from "../src/vite/index.ts";
 
@@ -121,6 +122,13 @@ const makeProject = (): Project => {
 	// Let the fixture resolve "yumcss/*" exports to this workspace package.
 	mkdirSync(join(dir, "node_modules"), { recursive: true });
 	symlinkSync(PACKAGE_ROOT, join(dir, "node_modules/yumcss"), "dir");
+	// `handleHotUpdate` walks the composition modules, which import the example preset.
+	mkdirSync(join(dir, "node_modules/@yumcss"), { recursive: true });
+	symlinkSync(
+		resolve(PACKAGE_ROOT, "../../examples/yumcss-example-preset"),
+		join(dir, "node_modules/@yumcss/example-preset"),
+		"dir",
+	);
 	return {
 		dir,
 		inlinePlugin: yumcssVite({ css: { preset: examplePreset } }),
@@ -210,6 +218,39 @@ describe("dev server", () => {
 });
 
 describe("HMR", () => {
+	test("only a scanned source pushes a stylesheet update", async () => {
+		await server.transformRequest(virtualId);
+		const virtualModule = server.moduleGraph.getModuleById(virtualId);
+		expect(virtualModule).toBeDefined();
+
+		const screenshot = join(project.dir, "artifacts/desktop-01.png");
+		mkdirSync(dirname(screenshot), { recursive: true });
+		writeFileSync(screenshot, "not a source");
+		try {
+			// Vite calls the hook for every watched file: a screenshot write must fall through to Vite's default.
+			expect(
+				await project.cssPlugin.handleHotUpdate({ file: screenshot, modules: [], server }),
+			).toBeUndefined();
+			const updated = await project.cssPlugin.handleHotUpdate({
+				file: join(project.dir, "src/app.ts"),
+				modules: [],
+				server,
+			});
+			expect(updated?.map((module) => module.id)).toContain(virtualId);
+		} finally {
+			rmSync(join(project.dir, "artifacts"), { recursive: true, force: true });
+		}
+	});
+
+	test("the shared scan predicate only matches files the extractor include scans", () => {
+		// Both the vite plugin and the unplugin adapters gate their HMR update on this predicate.
+		const core = createCssExtractorPluginCore(examplePreset, { root: project.dir });
+		expect(core.isScanned(join(project.dir, "src/app.ts"))).toBe(true);
+		expect(core.isScanned(`${join(project.dir, "src/app.ts")}?import`)).toBe(true);
+		expect(core.isScanned(join(project.dir, "README.md"))).toBe(false);
+		expect(core.isScanned(join(project.dir, "artifacts/desktop-01.png"))).toBe(false);
+		expect(core.isScanned(join(project.dir, "node_modules/x/src/index.ts"))).toBe(false);
+	});
 	test("changed files invalidate the scan and the next load includes them", async () => {
 		const before = project.cssPlugin.load("\0yumcss:css.css") as string;
 		expect(before).not.toContain("background-color:#60A3BC");

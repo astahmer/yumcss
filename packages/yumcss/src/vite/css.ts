@@ -617,6 +617,7 @@ export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractVit
 					await reloadComposition(server, changedFile);
 				}
 			}
+			if (!compositionChanged && !core.isScanned(ctx.file)) return;
 			core.invalidate(ctx.file);
 			const virtual = server?.moduleGraph.getModuleById(
 				`\0${options.virtualId ?? "yumcss:css"}.css`,

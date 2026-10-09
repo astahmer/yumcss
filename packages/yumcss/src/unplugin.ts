@@ -190,6 +190,7 @@ export const yumcssUnpluginCss = createUnplugin((options: YumCSSUnpluginCssOptio
 		},
 		vite: {
 			handleHotUpdate(ctx: HmrContext) {
+				if (!core.isScanned(ctx.file)) return;
 				core.invalidate(ctx.file);
 				const virtual = ctx.server.moduleGraph.getModuleById(
 					`\0${options.virtualId ?? "yumcss:css"}.css`,
