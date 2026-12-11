@@ -52,8 +52,7 @@ test("vanilla-extract -> yumcss -> vanilla-extract: preserves an actionable conc
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "@vanilla-extract/css";
-		import { createUnsafeCss } from "yumcss/unsafe/css";
+		    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 		const css = createUnsafeCss();
 		export const card = css.class({ color: "red", padding: "8px" });",
 		    "converted": 1,
@@ -140,8 +139,7 @@ test("vanilla-extract -> yumcss -> vanilla-extract: retains the documented secon
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "@vanilla-extract/css";
-		import { createRuntimeCss } from "yumcss/css/runtime";
+		    "code": "import { createRuntimeCss } from "yumcss/css/runtime";
 		import { defaultPreset } from "yumcss/preset/default";
 		const runtimeCss = createRuntimeCss(defaultPreset);
 		(runtimeCss.sheet.registerSemanticRules([{ kind: "global", selector: "body", conditions: [], declarations: [{ property: "margin", value: 0 }], children: [] }]), null);",
@@ -245,8 +243,7 @@ test("vanilla-extract -> yumcss -> vanilla-extract: preserves concrete theme and
 		  "amber": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "@vanilla-extract/css";
-		import { createUnsafeCss } from "yumcss/unsafe/css";
+		      "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 		const css = createUnsafeCss();
 		export const card = css.class({ color: "#2563eb", padding: "8px" });",
 		      "converted": 1,
@@ -320,8 +317,7 @@ test("vanilla-extract -> yumcss -> vanilla-extract: preserves concrete theme and
 		  "blue": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "@vanilla-extract/css";
-		import { createUnsafeCss } from "yumcss/unsafe/css";
+		      "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 		const css = createUnsafeCss();
 		export const card = css.class({ color: "brand", padding: "8px" });",
 		      "converted": 1,
@@ -410,8 +406,7 @@ test("vanilla-extract -> yumcss -> vanilla-extract: resolves token values across
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "@vanilla-extract/css";
-		import { createUnsafeCss } from "yumcss/unsafe/css";
+		    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 		const css = createUnsafeCss();
 		export const card = css.class({ color: "brand", padding: "8px" });",
 		    "converted": 1,

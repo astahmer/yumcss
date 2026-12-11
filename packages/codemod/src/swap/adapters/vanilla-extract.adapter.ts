@@ -194,6 +194,8 @@ const vanillaExtractAdapter = defineCodemodAdapter({
 	],
 	sourceModules: ["@vanilla-extract/css", "@vanilla-extract/recipes"],
 	sourceModulesSideEffectFree: ["@vanilla-extract/recipes"],
+	sourceModulesToRemove: (targetId) =>
+		targetId === CodemodAdapterId.YumCSS ? ["@vanilla-extract/css"] : [],
 	configFiles: ["package.json"],
 	migration: {
 		targetPolicy: {

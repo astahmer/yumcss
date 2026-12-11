@@ -1798,12 +1798,21 @@ function runAdapterMigrationInternal(
 	// when another match remains residual: used Chakra/Panda bindings stay in the
 	// file, while dead layout imports do not keep the old runtime surface alive.
 	let code = runtimeEdited;
+	// A module the source adapter removes for this target goes entirely once the
+	// migration is complete: its import-time effect served only the source styles.
+	const completelyRemovedSourceModules =
+		converted > 0 && skipped === 0 && residuals.length === 0
+			? [...adapterSourceModulesToRemove, ...sourceModulesToRemove]
+			: [];
 	if (converted > 0) {
 		code = MigrationOutput.removeSourceImports(code, {
 			modules: [...sourceModulesForRemoval, ...sourceModulesToRemove],
 			moduleMatchers: sourceOwnership.matchers,
 			reservedBindings: support.generatedBindings(imports),
-			sideEffectFreeModules: sourceOwnership.sideEffectFreeModules,
+			sideEffectFreeModules: [
+				...(sourceOwnership.sideEffectFreeModules ?? []),
+				...completelyRemovedSourceModules,
+			],
 			sideEffectFreeMatchers: sourceOwnership.sideEffectFreeMatchers,
 			file: support.fileWithExtension(options.file, outputExtension),
 		});
@@ -1964,11 +1973,14 @@ function runAdapterMigrationInternal(
 			reservedBindings: support.generatedBindings(
 				new Set([...imports].filter((statement) => !importsFromSourceModule(statement))),
 			),
-			sideEffectFreeModules: sourceOwnership.sideEffectFreeModules?.filter(
-				(moduleSpecifier) =>
-					!targetOwnsSourceModule(moduleSpecifier) ||
-					explicitlyRemovedSourceModules.has(moduleSpecifier),
-			),
+			sideEffectFreeModules: [
+				...(sourceOwnership.sideEffectFreeModules ?? []).filter(
+					(moduleSpecifier) =>
+						!targetOwnsSourceModule(moduleSpecifier) ||
+						explicitlyRemovedSourceModules.has(moduleSpecifier),
+				),
+				...completelyRemovedSourceModules,
+			],
 			sideEffectFreeMatchers: (sourceOwnership.sideEffectFreeMatchers ?? []).map(
 				(matcher) => (moduleSpecifier) =>
 					matcher(moduleSpecifier) &&

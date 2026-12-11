@@ -1887,8 +1887,7 @@ describe("official adapter API families", () => {
 			  },
 			  "mui/styled component": {
 			    "changed": true,
-			    "code": "import "@mui/system";
-			import { createUnsafeCss } from "yumcss/unsafe/css";
+			    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 			import { createCx } from "yumcss/cx";
 			const cx = createCx();
 			const css = createUnsafeCss();
@@ -3885,8 +3884,7 @@ describe("official adapter API families", () => {
 			  },
 			  "vanilla-extract/createVar": {
 			    "changed": true,
-			    "code": "import "@vanilla-extract/css";
-			export const brand = "--pw-brand";",
+			    "code": "export const brand = "--pw-brand";",
 			    "converted": 1,
 			    "generatedFiles": [],
 			    "loweringPlans": [
@@ -3907,8 +3905,7 @@ describe("official adapter API families", () => {
 			  },
 			  "vanilla-extract/fontFace": {
 			    "changed": true,
-			    "code": "import "@vanilla-extract/css";
-			import { createRuntimeCss } from "yumcss/css/runtime";
+			    "code": "import { createRuntimeCss } from "yumcss/css/runtime";
 			import { defaultPreset } from "yumcss/preset/default";
 			const runtimeCss = createRuntimeCss(defaultPreset);
 			export const inter = (runtimeCss.sheet.registerSemanticRules([{ kind: "font-face", declarations: [{ property: "fontFamily", value: "Inter" }, { property: "src", value: "url(inter.woff2)" } ] }]), runtimeCss.group({  }));",
@@ -3944,8 +3941,7 @@ describe("official adapter API families", () => {
 			  },
 			  "vanilla-extract/globalStyle": {
 			    "changed": true,
-			    "code": "import "@vanilla-extract/css";
-			import { createRuntimeCss } from "yumcss/css/runtime";
+			    "code": "import { createRuntimeCss } from "yumcss/css/runtime";
 			import { defaultPreset } from "yumcss/preset/default";
 			const runtimeCss = createRuntimeCss(defaultPreset);
 			(runtimeCss.sheet.registerSemanticRules([{ kind: "global", selector: "body", conditions: [], declarations: [{ property: "margin", value: 0 }], children: [] }]), null);",
@@ -3981,8 +3977,7 @@ describe("official adapter API families", () => {
 			  },
 			  "vanilla-extract/keyframes": {
 			    "changed": true,
-			    "code": "import "@vanilla-extract/css";
-			import { createRuntimeCss } from "yumcss/css/runtime";
+			    "code": "import { createRuntimeCss } from "yumcss/css/runtime";
 			import { defaultPreset } from "yumcss/preset/default";
 			const runtimeCss = createRuntimeCss(defaultPreset);
 			export const pulse = (() => { const name = "pw-kf-pulse"; runtimeCss.sheet.registerSemanticRules([{ kind: "keyframes", name, children: [{ kind: "style", selector: "from", declarations: [{ property: "opacity", value: 0 }] }, { kind: "style", selector: "to", declarations: [{ property: "opacity", value: 1 }] }] }]); return name; })();",
@@ -4059,8 +4054,7 @@ describe("official adapter API families", () => {
 			  },
 			  "vanilla-extract/styleVariants": {
 			    "changed": true,
-			    "code": "import "@vanilla-extract/css";
-			import { createUnsafeCss } from "yumcss/unsafe/css";
+			    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 			const css = createUnsafeCss();
 			export const variants = { "primary": css.class({ color: "red" }) };",
 			    "converted": 1,

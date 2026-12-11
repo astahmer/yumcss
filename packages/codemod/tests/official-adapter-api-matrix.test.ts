@@ -513,8 +513,7 @@ describe("official primary API forms", () => {
 			  },
 			  "mantine/Mantine style props": {
 			    "changed": true,
-			    "code": "import "@mantine/core";
-			import { createUnsafeCss } from "yumcss/unsafe/css";
+			    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 			const css = createUnsafeCss();
 			export const App = () => <div className={css.class({ color: "blue", marginInline: "auto", maxWidth: "calc(25rem * var(--mantine-scale, 1))" })} />;",
 			    "converted": 1,
@@ -549,8 +548,7 @@ describe("official primary API forms", () => {
 			  },
 			  "mui/MUI sx prop": {
 			    "changed": true,
-			    "code": "import "@mui/material";
-			import { createUnsafeCss } from "yumcss/unsafe/css";
+			    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 			const css = createUnsafeCss();
 			export const App = () => <div className={css.class({ color: "red", padding: "16px" })} />;",
 			    "converted": 1,
@@ -1124,8 +1122,7 @@ describe("official primary API forms", () => {
 			  },
 			  "vanilla-extract/style object": {
 			    "changed": true,
-			    "code": "import "@vanilla-extract/css";
-			import { createUnsafeCss } from "yumcss/unsafe/css";
+			    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 			const css = createUnsafeCss();
 			export const card = css.class({ color: "red", padding: "8px" });",
 			    "converted": 1,

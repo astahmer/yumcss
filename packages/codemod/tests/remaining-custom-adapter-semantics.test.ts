@@ -130,8 +130,7 @@ describe("remaining adapter-owned custom semantics", () => {
 		expect(result.code).toContain('const accent = "--pw-accent"');
 		expect(result.code).toContain('color: "var(--pw-accent)"');
 		expect(result.code).toMatchInlineSnapshot(`
-			"import "@vanilla-extract/css";
-			import { createUnsafeCss } from "yumcss/unsafe/css";
+			"import { createUnsafeCss } from "yumcss/unsafe/css";
 			const css = createUnsafeCss();
 			export const accent = "--pw-accent";
 			export const card = css.class({ color: "var(--pw-accent)", "--pw-accent": "#123456" });"
