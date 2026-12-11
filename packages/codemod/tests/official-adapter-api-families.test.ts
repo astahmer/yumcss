@@ -130,7 +130,7 @@ describe("official adapter API families", () => {
 					expect(result.code).not.toContain("migrate-skip");
 				}
 				if (api.name === "imperative applyTo") {
-					expect(result.code).toContain("element!.classList.add(sheet.card)");
+					expect(result.code).toContain("element?.classList.add(sheet.card)");
 					expect(result.code).not.toContain("sheet.attach()");
 				}
 				if (api.adapter === CodemodAdapterId.StyledComponents && api.name === "polymorphic as") {
@@ -1472,7 +1472,7 @@ describe("official adapter API families", () => {
 			const css = createUnsafeCss();
 			const sheet = { "card": css.class({ color: "red" }) };
 
-			element!.classList.add(sheet.card);",
+			element?.classList.add(sheet.card);",
 			    "converted": 1,
 			    "generatedFiles": [],
 			    "loweringPlans": [

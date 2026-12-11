@@ -2343,7 +2343,7 @@ describe("CSS-in-JS adapter contract v2", () => {
 		expect(result.code).not.toContain('import jss from "jss";');
 		expect(result.code).toContain('const sheet = { "button": css.class({ color: "red" }) }');
 		expect(result.code).not.toContain("css.group");
-		expect(result.code).toContain("button.classList.add(sheet.button)");
+		expect(result.code).toContain("button?.classList.add(sheet.button)");
 		expect(SOURCE_SCANNER_SERVICE.parse({ file: "styles.js", source: result.code }).errors).toEqual(
 			[],
 		);
@@ -2369,12 +2369,12 @@ describe("CSS-in-JS adapter contract v2", () => {
 			mode: "safe",
 		});
 
-		expect(vueResult.code).toContain("button.classList.add(sheet.button)");
+		expect(vueResult.code).toContain("button?.classList.add(sheet.button)");
 		expect(vueResult.code).not.toContain('import jss from "jss";');
 		expect(
 			SOURCE_SCANNER_SERVICE.parse({ file: "styles.vue", source: vueResult.code }).errors,
 		).toEqual([]);
-		expect(tsResult.code).toContain("button!.classList.add(sheet.button)");
+		expect(tsResult.code).toContain("button?.classList.add(sheet.button)");
 		expect(
 			SOURCE_SCANNER_SERVICE.parse({ file: "styles.ts", source: tsResult.code }).errors,
 		).toEqual([]);
