@@ -1948,10 +1948,22 @@ function runAdapterMigrationInternal(
 				(!targetOwnsSourceModule(moduleSpecifier) ||
 					explicitlyRemovedSourceModules.has(moduleSpecifier)),
 		);
+		// A generated import from a source module (a theme hook the target keeps
+		// reading) is cleaned up like any source import: by its references.
+		const importsFromSourceModule = (statement: string): boolean => {
+			const moduleSpecifier = /\bfrom\s+["']([^"']+)["']/u.exec(statement)?.[1];
+			return (
+				moduleSpecifier !== undefined &&
+				(finalSourceModules.includes(moduleSpecifier) ||
+					finalSourceMatchers.some((matcher) => matcher(moduleSpecifier)))
+			);
+		};
 		code = MigrationOutput.removeSourceImports(code, {
 			modules: finalSourceModules,
 			moduleMatchers: finalSourceMatchers,
-			reservedBindings: support.generatedBindings(imports),
+			reservedBindings: support.generatedBindings(
+				new Set([...imports].filter((statement) => !importsFromSourceModule(statement))),
+			),
 			sideEffectFreeModules: sourceOwnership.sideEffectFreeModules?.filter(
 				(moduleSpecifier) =>
 					!targetOwnsSourceModule(moduleSpecifier) ||

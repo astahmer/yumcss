@@ -1076,7 +1076,9 @@ describe("target adapter emission contract", () => {
 			expect(result.code).toContain(
 				framework === BuiltinHostFramework.Vue
 					? '<div :class="Card" />'
-					: "<div className={Card} />",
+					: framework === BuiltinHostFramework.Solid
+						? "<div class={Card} />"
+						: "<div className={Card} />",
 			);
 			expect(result.code).toContain(
 				framework === BuiltinHostFramework.Vue

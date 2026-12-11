@@ -998,6 +998,41 @@ describe("CSS-in-JS adapter contract v2", () => {
 		expect(result.code).not.toContain("css(styles.button)");
 	});
 
+	test("lowers Solid styled hosts onto class and reads the source theme context", () => {
+		const source = [
+			'import { Component } from "solid-js";',
+			'import { styled, ThemeProvider } from "solid-styled-components";',
+			'const Input = styled("input")`width: 5em;`;',
+			"const Base: Component<{ foo: string }> = (props) => <div>{props.foo}</div>;",
+			"const Styled = styled(Base)`color: red;`;",
+			'const Div = styled("div")<{ border: number }>`',
+			'  border: ${({ border = 1, theme }): string => `${border}px solid ${theme?.colors.primary ?? "black"}`};',
+			"`;",
+			'export const a = <Input type="number" />;',
+			'export const b = <Styled foo="bar" />;',
+			"export const c = <ThemeProvider theme={{ colors: {} }}><Div border={1} /></ThemeProvider>;",
+		].join("\n");
+		const result = runAdapterMigration(source, {
+			from: "solid-styled",
+			to: "yumcss",
+			file: "app.tsx",
+			mode: "safe",
+			semantic: { source: { framework: BuiltinHostFramework.Solid } },
+		});
+		expect(result.residuals).toEqual([]);
+		expect(result.code).toContain('export const a = <input type="number" class={Input} />;');
+		expect(result.code).toContain('export const b = <Base foo="bar" {...{ class: Styled }} />;');
+		expect(result.code).not.toMatch(/\bclassName=/u);
+		expect(result.code).toMatch(
+			/import \{[^}]*\buseTheme\b[^}]*\} from "solid-styled-components";/u,
+		);
+		expect(result.code).toMatch(
+			/import type \{[^}]*\bDefaultTheme\b[^}]*\} from "solid-styled-components";/u,
+		);
+		expect(result.code).toContain("readonly theme?: DefaultTheme;");
+		expect(result.code).toContain("props = { ...props, theme: props.theme ?? useTheme() };");
+	});
+
 	test("keeps pseudo-named Aphrodite rules and lowers rule _name to the class name", () => {
 		const result = runAdapterMigration(
 			'import { StyleSheet } from "aphrodite";\n' +

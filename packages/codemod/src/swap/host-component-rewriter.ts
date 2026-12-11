@@ -683,6 +683,13 @@ function rewriteJsx(request: HostComponentRewriteRequest): HostComponentRewriteR
 	);
 	const tag = request.tag;
 	const binding = request.binding;
+	const classAttribute = getHostFrameworkAdapter(request.framework)?.classAttribute ?? "className";
+	const dynamicClassPattern = new RegExp(`\\b${classAttribute}\\s*=\\s*\\{([^{}]*)\\}`);
+	const staticClassPattern = new RegExp(`\\b${classAttribute}\\s*=\\s*"([^"]*)"`);
+	const anyClassPattern = new RegExp(`\\b${classAttribute}\\s*=`);
+	// solid-styled forwards `class` to a wrapped component whether or not its typed props declare it.
+	const untypedClassForward =
+		request.framework === BuiltinHostFramework.Solid && /^[A-Z]|\./u.test(tag);
 	for (const match of hostTagMatches(request)) {
 		const start = match.start;
 		if (mask.isExcluded(start)) continue;
@@ -697,20 +704,22 @@ function rewriteJsx(request: HostComponentRewriteRequest): HostComponentRewriteR
 		attrs = attrs.replace(/\/\s*$/, "").trimEnd();
 		const classExpression = request.classExpression;
 		const styleExpression = request.styleExpression;
-		const dynamicClass = /\bclassName\s*=\s*\{([^{}]*)\}/.exec(attrs);
-		const staticClass = /\bclassName\s*=\s*"([^"]*)"/.exec(attrs);
+		const dynamicClass = dynamicClassPattern.exec(attrs);
+		const staticClass = staticClassPattern.exec(attrs);
 		if (dynamicClass !== null) {
 			const merged = mergeClassExpression(classExpression, dynamicClass[1]!);
 			needsCx ||= merged.needsCx;
-			attrs = attrs.replace(dynamicClass[0], `className={${merged.expression}}`);
+			attrs = attrs.replace(dynamicClass[0], `${classAttribute}={${merged.expression}}`);
 		} else if (staticClass !== null) {
 			const merged = mergeClassExpression(classExpression, JSON.stringify(staticClass[1]!.trim()));
 			needsCx ||= merged.needsCx;
-			attrs = attrs.replace(staticClass[0], `className={${merged.expression}}`);
-		} else if (/\bclassName\s*=/.test(attrs)) {
+			attrs = attrs.replace(staticClass[0], `${classAttribute}={${merged.expression}}`);
+		} else if (anyClassPattern.test(attrs)) {
 			continue;
+		} else if (untypedClassForward) {
+			attrs += ` {...{ ${classAttribute}: ${classExpression} }}`;
 		} else {
-			attrs += ` className={${classExpression}}`;
+			attrs += ` ${classAttribute}={${classExpression}}`;
 		}
 		if (styleExpression !== undefined) {
 			if (!/\bstyle\s*=/.test(attrs)) attrs += ` style={${styleExpression}}`;

@@ -1480,12 +1480,39 @@ function runtimeComponent(
 		framework !== BuiltinHostFramework.Preact
 	)
 		return undefined;
+	const solidThemeModule =
+		framework === BuiltinHostFramework.Solid && needsThemeContext
+			? /import\s*\{[^}]*\bThemeProvider\b[^}]*\}\s*from\s*["']([^"']+)["']/u.exec(
+					context?.document?.document.source ?? "",
+				)?.[1]
+			: undefined;
+	const solidThemeMember = solidThemeModule === undefined ? "" : "readonly theme?: DefaultTheme; ";
+	const themeAssignment =
+		solidThemeModule === undefined
+			? ""
+			: "props = { ...props, theme: props.theme ?? useTheme() }; ";
+	const importsFromThemeModule = (name: string): boolean =>
+		new RegExp(
+			`import\\s*(?:type\\s*)?\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*["']${solidThemeModule?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`,
+			"u",
+		).test(context?.document?.document.source ?? "");
+	const themeImports =
+		solidThemeModule === undefined
+			? []
+			: [
+					...(importsFromThemeModule("useTheme")
+						? []
+						: [`import { useTheme } from ${JSON.stringify(solidThemeModule)};`]),
+					...(importsFromThemeModule("DefaultTheme")
+						? []
+						: [`import type { DefaultTheme } from ${JSON.stringify(solidThemeModule)};`]),
+				];
 	const propsType =
 		framework === BuiltinHostFramework.React
 			? `{ readonly as?: ${reactTypeBinding}.ElementType; readonly className?: string; readonly style?: ${reactTypeBinding}.CSSProperties; readonly children?: ${reactTypeBinding}.ReactNode; readonly [key: string]: unknown }`
 			: framework === BuiltinHostFramework.Preact
 				? `{ readonly as?: JSX.ElementType; readonly className?: string; readonly style?: JSX.CSSProperties; readonly children?: JSX.Element; readonly [key: string]: unknown }`
-				: `{ readonly as?: string | ((props: Record<string, unknown>) => JSX.Element); readonly class?: string; readonly style?: JSX.CSSProperties; readonly children?: JSX.Element; readonly [key: string]: unknown }`;
+				: `{ readonly as?: string | ((props: Record<string, unknown>) => JSX.Element); readonly class?: string; readonly style?: JSX.CSSProperties; readonly children?: JSX.Element; ${solidThemeMember}readonly [key: string]: unknown }`;
 	const propsParameter = `props: ${propsType}`;
 	const forwardsRef =
 		framework === BuiltinHostFramework.React || framework === BuiltinHostFramework.Preact;
@@ -1496,7 +1523,7 @@ function runtimeComponent(
 			: `<HTMLElement, ${propsType}>`;
 	const componentStart = forwardsRef
 		? `${forwardRefBinding}${forwardRefType}((${propsParameter}, ref) => {`
-		: `(${propsParameter}) => {`;
+		: `(${propsParameter}) => { ${themeAssignment}`.trimEnd();
 	const componentEnd = forwardsRef ? ")" : "";
 	const forwardedRef = forwardsRef ? "ref={ref} " : "";
 	const classAttribute = framework === BuiltinHostFramework.Solid ? "class" : "className";
@@ -1506,7 +1533,7 @@ function runtimeComponent(
 			: framework === BuiltinHostFramework.Preact
 				? ['import type { JSX } from "preact";']
 				: framework === BuiltinHostFramework.Solid
-					? ['import type { JSX } from "solid-js";']
+					? ['import type { JSX } from "solid-js";', ...themeImports]
 					: [];
 	const forwardRefImports =
 		framework === BuiltinHostFramework.React
