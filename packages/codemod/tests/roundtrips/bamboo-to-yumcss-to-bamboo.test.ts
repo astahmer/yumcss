@@ -52,8 +52,7 @@ test("bamboo -> yumcss -> bamboo: preserves an actionable concrete round trip", 
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { createUnsafeCss } from "yumcss/unsafe/css";
+		    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 		const css = createUnsafeCss();
 		export const card = css.class({ color: "red" });",
 		    "converted": 1,
@@ -138,8 +137,7 @@ test("bamboo -> yumcss -> bamboo: retains the documented secondary API without s
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { createUnsafeCss } from "yumcss/unsafe/css";
+		    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 		const css = createUnsafeCss();
 		export const card = css.class({ display: "flex", gap: "4" });",
 		    "converted": 1,
@@ -240,8 +238,7 @@ test("bamboo -> yumcss -> bamboo: preserves concrete theme and project context v
 		  "amber": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { createUnsafeCss } from "yumcss/unsafe/css";
+		      "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 		const css = createUnsafeCss();
 		export const card = css.class({ color: "#2563eb" });",
 		      "converted": 1,
@@ -313,8 +310,7 @@ test("bamboo -> yumcss -> bamboo: preserves concrete theme and project context v
 		  "blue": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { createUnsafeCss } from "yumcss/unsafe/css";
+		      "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 		const css = createUnsafeCss();
 		export const card = css.class({ color: "brand" });",
 		      "converted": 1,
@@ -401,8 +397,7 @@ test("bamboo -> yumcss -> bamboo: resolves token values across both concrete leg
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { createUnsafeCss } from "yumcss/unsafe/css";
+		    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 		const css = createUnsafeCss();
 		export const card = css.class({ color: "brand" });",
 		    "converted": 1,

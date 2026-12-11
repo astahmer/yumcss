@@ -87,8 +87,7 @@ test("aphrodite -> bamboo -> aphrodite: preserves an actionable concrete round t
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { StyleSheet } from "aphrodite";
+		    "code": "import { StyleSheet } from "aphrodite";
 		export const styles = { "card": StyleSheet.create({ "color": "red", "padding": "8px" }) };",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -263,8 +262,7 @@ test("aphrodite -> bamboo -> aphrodite: preserves concrete theme and project con
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { StyleSheet } from "aphrodite";
+		      "code": "import { StyleSheet } from "aphrodite";
 		export const styles = { "card": StyleSheet.create({ "color": "#2563eb", "padding": "8px" }) };",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -338,8 +336,7 @@ test("aphrodite -> bamboo -> aphrodite: preserves concrete theme and project con
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { StyleSheet } from "aphrodite";
+		      "code": "import { StyleSheet } from "aphrodite";
 		export const styles = { "card": StyleSheet.create({ "color": "#2563eb", "padding": "8px" }) };",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -428,8 +425,7 @@ test("aphrodite -> bamboo -> aphrodite: resolves token values across both concre
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { StyleSheet } from "aphrodite";
+		    "code": "import { StyleSheet } from "aphrodite";
 		export const styles = { "card": StyleSheet.create({ "color": "#2563eb", "padding": "8px" }) };",
 		    "converted": 1,
 		    "generatedFiles": [],

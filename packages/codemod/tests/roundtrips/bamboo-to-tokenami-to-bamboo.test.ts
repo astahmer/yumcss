@@ -52,8 +52,7 @@ test("bamboo -> tokenami -> bamboo: preserves an actionable concrete round trip"
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		    "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "red" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -137,8 +136,7 @@ test("bamboo -> tokenami -> bamboo: retains the documented secondary API without
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		    "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--display": "flex", "--gap": "4" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -238,8 +236,7 @@ test("bamboo -> tokenami -> bamboo: preserves concrete theme and project context
 		  "amber": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		      "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "#2563eb" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -310,8 +307,7 @@ test("bamboo -> tokenami -> bamboo: preserves concrete theme and project context
 		  "blue": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		      "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "var(--color_brand)" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -397,8 +393,7 @@ test("bamboo -> tokenami -> bamboo: resolves token values across both concrete l
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		    "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "var(--color_brand)" });",
 		    "converted": 1,
 		    "generatedFiles": [],

@@ -48,8 +48,7 @@ test("bamboo -> react-strict-dom: migrates concrete bamboo syntax to react-stric
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { css } from "react-strict-dom";
+		  "code": "import { css } from "react-strict-dom";
 		export const card = css.create({ color: "red" });",
 		  "converted": 1,
 		  "generatedFiles": [],
@@ -94,8 +93,7 @@ test("bamboo -> react-strict-dom: carries a documented secondary bamboo API expl
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { css } from "react-strict-dom";
+		  "code": "import { css } from "react-strict-dom";
 		export const card = css.create({ display: "flex", gap: "4" });",
 		  "converted": 1,
 		  "generatedFiles": [],
@@ -149,8 +147,7 @@ test("bamboo -> react-strict-dom: loads concrete theme and project context varia
 		{
 		  "amber": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "react-strict-dom";
+		    "code": "import { css } from "react-strict-dom";
 		export const card = css.create({ color: "#2563eb" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -186,8 +183,7 @@ test("bamboo -> react-strict-dom: loads concrete theme and project context varia
 		  },
 		  "blue": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "react-strict-dom";
+		    "code": "import { css } from "react-strict-dom";
 		export const card = css.create({ color: "#2563eb" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -235,8 +231,7 @@ test("bamboo -> react-strict-dom: resolves concrete token values with project co
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { css } from "react-strict-dom";
+		  "code": "import { css } from "react-strict-dom";
 		export const card = css.create({ color: "#2563eb" });",
 		  "converted": 1,
 		  "generatedFiles": [],

@@ -52,8 +52,7 @@ test("bamboo -> vanilla-extract -> bamboo: preserves an actionable concrete roun
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { style } from "@vanilla-extract/css";
+		    "code": "import { style } from "@vanilla-extract/css";
 		export const card = style({ color: "red" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -140,8 +139,7 @@ test("bamboo -> vanilla-extract -> bamboo: retains the documented secondary API 
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { style } from "@vanilla-extract/css";
+		    "code": "import { style } from "@vanilla-extract/css";
 		export const card = style({ display: "flex", gap: "4" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -244,8 +242,7 @@ test("bamboo -> vanilla-extract -> bamboo: preserves concrete theme and project 
 		  "amber": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { style } from "@vanilla-extract/css";
+		      "code": "import { style } from "@vanilla-extract/css";
 		export const card = style({ color: "#2563eb" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -319,8 +316,7 @@ test("bamboo -> vanilla-extract -> bamboo: preserves concrete theme and project 
 		  "blue": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { style } from "@vanilla-extract/css";
+		      "code": "import { style } from "@vanilla-extract/css";
 		export const card = style({ color: "#2563eb" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -409,8 +405,7 @@ test("bamboo -> vanilla-extract -> bamboo: resolves token values across both con
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { style } from "@vanilla-extract/css";
+		    "code": "import { style } from "@vanilla-extract/css";
 		export const card = style({ color: "#2563eb" });",
 		    "converted": 1,
 		    "generatedFiles": [],

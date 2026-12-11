@@ -86,8 +86,7 @@ test("tokenami -> bamboo -> tokenami: preserves an actionable concrete round tri
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		    "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "red", "--gap": "1rem" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -249,8 +248,7 @@ test("tokenami -> bamboo -> tokenami: preserves concrete theme and project conte
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		      "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "var(--color_brand)", "--gap": "1rem" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -321,8 +319,7 @@ test("tokenami -> bamboo -> tokenami: preserves concrete theme and project conte
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		      "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "var(--color_brand)", "--gap": "1rem" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -408,8 +405,7 @@ test("tokenami -> bamboo -> tokenami: resolves token values across both concrete
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		    "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "var(--color_brand)", "--gap": "1rem" });",
 		    "converted": 1,
 		    "generatedFiles": [],

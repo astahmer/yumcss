@@ -87,8 +87,7 @@ test("react-native -> bamboo -> react-native: preserves an actionable concrete r
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { StyleSheet } from "react-native";
+		    "code": "import { StyleSheet } from "react-native";
 		export const styles = { "card": StyleSheet.create({ "color": "red", "padding": 8 }) };",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -176,8 +175,7 @@ test("react-native -> bamboo -> react-native: retains the documented secondary A
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { StyleSheet } from "react-native";
+		    "code": "import { StyleSheet } from "react-native";
 		export const styles = { "card": StyleSheet.create({ "padding": 8, "backgroundColor": "red" }) };",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -281,8 +279,7 @@ test("react-native -> bamboo -> react-native: preserves concrete theme and proje
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { StyleSheet } from "react-native";
+		      "code": "import { StyleSheet } from "react-native";
 		export const styles = { "card": StyleSheet.create({ "color": "#2563eb", "padding": 8 }) };",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -357,8 +354,7 @@ test("react-native -> bamboo -> react-native: preserves concrete theme and proje
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { StyleSheet } from "react-native";
+		      "code": "import { StyleSheet } from "react-native";
 		export const styles = { "card": StyleSheet.create({ "color": "#2563eb", "padding": 8 }) };",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -448,8 +444,7 @@ test("react-native -> bamboo -> react-native: resolves token values across both 
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { StyleSheet } from "react-native";
+		    "code": "import { StyleSheet } from "react-native";
 		export const styles = { "card": StyleSheet.create({ "color": "#2563eb", "padding": 8 }) };",
 		    "converted": 1,
 		    "generatedFiles": [],

@@ -48,8 +48,7 @@ test("bamboo -> treat: migrates concrete bamboo syntax to treat", () => {
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { style } from "treat";
+		  "code": "import { style } from "treat";
 		export const card = style({ "color": "red" });",
 		  "converted": 1,
 		  "generatedFiles": [],
@@ -94,8 +93,7 @@ test("bamboo -> treat: carries a documented secondary bamboo API explicitly", ()
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { style } from "treat";
+		  "code": "import { style } from "treat";
 		export const card = style({ "display": "flex", "gap": "4" });",
 		  "converted": 1,
 		  "generatedFiles": [],
@@ -149,8 +147,7 @@ test("bamboo -> treat: loads concrete theme and project context variants", async
 		{
 		  "amber": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { style } from "treat";
+		    "code": "import { style } from "treat";
 		export const card = style({ "color": "#2563eb" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -186,8 +183,7 @@ test("bamboo -> treat: loads concrete theme and project context variants", async
 		  },
 		  "blue": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { style } from "treat";
+		    "code": "import { style } from "treat";
 		export const card = style({ "color": "#2563eb" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -235,8 +231,7 @@ test("bamboo -> treat: resolves concrete token values with project context", asy
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { style } from "treat";
+		  "code": "import { style } from "treat";
 		export const card = style({ "color": "#2563eb" });",
 		  "converted": 1,
 		  "generatedFiles": [],

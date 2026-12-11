@@ -87,8 +87,7 @@ test("vanilla-extract -> bamboo -> vanilla-extract: preserves an actionable conc
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { style } from "@vanilla-extract/css";
+		    "code": "import { style } from "@vanilla-extract/css";
 		export const card = style({ color: "red", padding: "8px" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -255,8 +254,7 @@ test("vanilla-extract -> bamboo -> vanilla-extract: preserves concrete theme and
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { style } from "@vanilla-extract/css";
+		      "code": "import { style } from "@vanilla-extract/css";
 		export const card = style({ color: "#2563eb", padding: "8px" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -330,8 +328,7 @@ test("vanilla-extract -> bamboo -> vanilla-extract: preserves concrete theme and
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { style } from "@vanilla-extract/css";
+		      "code": "import { style } from "@vanilla-extract/css";
 		export const card = style({ color: "#2563eb", padding: "8px" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -420,8 +417,7 @@ test("vanilla-extract -> bamboo -> vanilla-extract: resolves token values across
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { style } from "@vanilla-extract/css";
+		    "code": "import { style } from "@vanilla-extract/css";
 		export const card = style({ color: "#2563eb", padding: "8px" });",
 		    "converted": 1,
 		    "generatedFiles": [],

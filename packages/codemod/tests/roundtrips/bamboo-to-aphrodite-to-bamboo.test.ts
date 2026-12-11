@@ -52,8 +52,7 @@ test("bamboo -> aphrodite -> bamboo: preserves an actionable concrete round trip
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { StyleSheet } from "aphrodite";
+		    "code": "import { StyleSheet } from "aphrodite";
 		export const card = StyleSheet.create({ "color": "red" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -140,8 +139,7 @@ test("bamboo -> aphrodite -> bamboo: retains the documented secondary API withou
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { StyleSheet } from "aphrodite";
+		    "code": "import { StyleSheet } from "aphrodite";
 		export const card = StyleSheet.create({ "display": "flex", "gap": "4" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -244,8 +242,7 @@ test("bamboo -> aphrodite -> bamboo: preserves concrete theme and project contex
 		  "amber": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { StyleSheet } from "aphrodite";
+		      "code": "import { StyleSheet } from "aphrodite";
 		export const card = StyleSheet.create({ "color": "#2563eb" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -319,8 +316,7 @@ test("bamboo -> aphrodite -> bamboo: preserves concrete theme and project contex
 		  "blue": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { StyleSheet } from "aphrodite";
+		      "code": "import { StyleSheet } from "aphrodite";
 		export const card = StyleSheet.create({ "color": "#2563eb" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -409,8 +405,7 @@ test("bamboo -> aphrodite -> bamboo: resolves token values across both concrete 
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { StyleSheet } from "aphrodite";
+		    "code": "import { StyleSheet } from "aphrodite";
 		export const card = StyleSheet.create({ "color": "#2563eb" });",
 		    "converted": 1,
 		    "generatedFiles": [],

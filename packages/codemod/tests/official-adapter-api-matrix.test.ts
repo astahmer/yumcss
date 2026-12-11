@@ -160,8 +160,7 @@ describe("official primary API forms", () => {
 			  },
 			  "bamboo/styled-system css object": {
 			    "changed": true,
-			    "code": "import "styled-system/css";
-			import { createUnsafeCss } from "yumcss/unsafe/css";
+			    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 			const css = createUnsafeCss();
 			export const card = css.class({ color: "red" });",
 			    "converted": 1,

@@ -471,8 +471,7 @@ describe("official adapter API families", () => {
 			  },
 			  "bamboo/styled-system object": {
 			    "changed": true,
-			    "code": "import "styled-system/css";
-			import { createUnsafeCss } from "yumcss/unsafe/css";
+			    "code": "import { createUnsafeCss } from "yumcss/unsafe/css";
 			const css = createUnsafeCss();
 			export const card = css.class({ display: "flex", gap: "4" });",
 			    "converted": 1,

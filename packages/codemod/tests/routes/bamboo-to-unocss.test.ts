@@ -48,8 +48,7 @@ test("bamboo -> unocss: migrates concrete bamboo syntax to unocss", () => {
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		export const card = "[color:red]";",
+		  "code": "export const card = "[color:red]";",
 		  "converted": 1,
 		  "generatedFiles": [],
 		  "loweringPlans": [
@@ -93,8 +92,7 @@ test("bamboo -> unocss: carries a documented secondary bamboo API explicitly", (
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		export const card = "[display:flex] [gap:4]";",
+		  "code": "export const card = "[display:flex] [gap:4]";",
 		  "converted": 1,
 		  "generatedFiles": [],
 		  "loweringPlans": [
@@ -147,8 +145,7 @@ test("bamboo -> unocss: loads concrete theme and project context variants", asyn
 		{
 		  "amber": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		export const card = "[color:#2563eb]";",
+		    "code": "export const card = "[color:#2563eb]";",
 		    "converted": 1,
 		    "generatedFiles": [],
 		    "loweringPlans": [
@@ -183,8 +180,7 @@ test("bamboo -> unocss: loads concrete theme and project context variants", asyn
 		  },
 		  "blue": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		export const card = "text-brand";",
+		    "code": "export const card = "text-brand";",
 		    "converted": 1,
 		    "generatedFiles": [],
 		    "loweringPlans": [
@@ -231,8 +227,7 @@ test("bamboo -> unocss: resolves concrete token values with project context", as
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		export const card = "text-brand";",
+		  "code": "export const card = "text-brand";",
 		  "converted": 1,
 		  "generatedFiles": [],
 		  "loweringPlans": [

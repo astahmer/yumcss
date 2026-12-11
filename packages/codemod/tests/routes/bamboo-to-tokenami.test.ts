@@ -48,8 +48,7 @@ test("bamboo -> tokenami: migrates concrete bamboo syntax to tokenami", () => {
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		  "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "red" });",
 		  "converted": 1,
 		  "generatedFiles": [],
@@ -92,8 +91,7 @@ test("bamboo -> tokenami: carries a documented secondary bamboo API explicitly",
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		  "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--display": "flex", "--gap": "4" });",
 		  "converted": 1,
 		  "generatedFiles": [],
@@ -145,8 +143,7 @@ test("bamboo -> tokenami: loads concrete theme and project context variants", as
 		{
 		  "amber": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		    "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "#2563eb" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -180,8 +177,7 @@ test("bamboo -> tokenami: loads concrete theme and project context variants", as
 		  },
 		  "blue": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		    "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "var(--color_brand)" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -227,8 +223,7 @@ test("bamboo -> tokenami: resolves concrete token values with project context", 
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { css } from "@tokenami/css";
+		  "code": "import { css } from "@tokenami/css";
 		export const card = css({ "--color": "var(--color_brand)" });",
 		  "converted": 1,
 		  "generatedFiles": [],

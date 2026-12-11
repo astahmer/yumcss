@@ -45,6 +45,8 @@ export default defineCodemodAdapter({
 	},
 	detectPatterns: [/styled-system\/css/, /@bamboocss\/(?:dev|vite)/],
 	sourceModules: ["styled-system/css"],
+	// Generated helper module: importing it for side effects does nothing.
+	sourceModulesSideEffectFree: ["styled-system/css"],
 	configFiles: ["bamboo.config.ts", "package.json"],
 	emit(program, { programObject }) {
 		return {

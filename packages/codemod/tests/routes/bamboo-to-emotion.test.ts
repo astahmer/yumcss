@@ -48,8 +48,7 @@ test("bamboo -> emotion: migrates concrete bamboo syntax to emotion", () => {
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { css } from "@emotion/css";
+		  "code": "import { css } from "@emotion/css";
 		export const card = css({ color: "red" });",
 		  "converted": 1,
 		  "generatedFiles": [],
@@ -92,8 +91,7 @@ test("bamboo -> emotion: carries a documented secondary bamboo API explicitly", 
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { css } from "@emotion/css";
+		  "code": "import { css } from "@emotion/css";
 		export const card = css({ display: "flex", gap: "4" });",
 		  "converted": 1,
 		  "generatedFiles": [],
@@ -145,8 +143,7 @@ test("bamboo -> emotion: loads concrete theme and project context variants", asy
 		{
 		  "amber": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@emotion/css";
+		    "code": "import { css } from "@emotion/css";
 		export const card = css({ color: "#2563eb" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -180,8 +177,7 @@ test("bamboo -> emotion: loads concrete theme and project context variants", asy
 		  },
 		  "blue": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@emotion/css";
+		    "code": "import { css } from "@emotion/css";
 		export const card = css({ color: "#2563eb" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -227,8 +223,7 @@ test("bamboo -> emotion: resolves concrete token values with project context", a
 	expect(routeEvidence(result)).toMatchInlineSnapshot(`
 		{
 		  "changed": true,
-		  "code": "import "styled-system/css";
-		import { css } from "@emotion/css";
+		  "code": "import { css } from "@emotion/css";
 		export const card = css({ color: "#2563eb" });",
 		  "converted": 1,
 		  "generatedFiles": [],

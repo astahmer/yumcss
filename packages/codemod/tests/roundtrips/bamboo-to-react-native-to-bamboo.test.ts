@@ -52,8 +52,7 @@ test("bamboo -> react-native -> bamboo: preserves an actionable concrete round t
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { StyleSheet } from "react-native";
+		    "code": "import { StyleSheet } from "react-native";
 		export const card = StyleSheet.create({ "color": "red" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -141,8 +140,7 @@ test("bamboo -> react-native -> bamboo: retains the documented secondary API wit
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { StyleSheet } from "react-native";
+		    "code": "import { StyleSheet } from "react-native";
 		export const card = StyleSheet.create({ "display": "flex", "gap": "4" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -246,8 +244,7 @@ test("bamboo -> react-native -> bamboo: preserves concrete theme and project con
 		  "amber": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { StyleSheet } from "react-native";
+		      "code": "import { StyleSheet } from "react-native";
 		export const card = StyleSheet.create({ "color": "#2563eb" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -322,8 +319,7 @@ test("bamboo -> react-native -> bamboo: preserves concrete theme and project con
 		  "blue": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { StyleSheet } from "react-native";
+		      "code": "import { StyleSheet } from "react-native";
 		export const card = StyleSheet.create({ "color": "#2563eb" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -413,8 +409,7 @@ test("bamboo -> react-native -> bamboo: resolves token values across both concre
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { StyleSheet } from "react-native";
+		    "code": "import { StyleSheet } from "react-native";
 		export const card = StyleSheet.create({ "color": "#2563eb" });",
 		    "converted": 1,
 		    "generatedFiles": [],

@@ -87,8 +87,7 @@ test("emotion -> bamboo -> emotion: preserves an actionable concrete round trip"
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@emotion/css";
+		    "code": "import { css } from "@emotion/css";
 		export const card = css({ color: "red", padding: "1rem" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -173,8 +172,7 @@ test("emotion -> bamboo -> emotion: retains the documented secondary API without
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@emotion/css";
+		    "code": "import { css } from "@emotion/css";
 		export const card = css({ color: "red", padding: "1rem" });",
 		    "converted": 1,
 		    "generatedFiles": [],
@@ -275,8 +273,7 @@ test("emotion -> bamboo -> emotion: preserves concrete theme and project context
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { css } from "@emotion/css";
+		      "code": "import { css } from "@emotion/css";
 		export const card = css({ color: "#2563eb", padding: "1rem" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -348,8 +345,7 @@ test("emotion -> bamboo -> emotion: preserves concrete theme and project context
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		import { css } from "@emotion/css";
+		      "code": "import { css } from "@emotion/css";
 		export const card = css({ color: "#2563eb", padding: "1rem" });",
 		      "converted": 1,
 		      "generatedFiles": [],
@@ -436,8 +432,7 @@ test("emotion -> bamboo -> emotion: resolves token values across both concrete l
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		import { css } from "@emotion/css";
+		    "code": "import { css } from "@emotion/css";
 		export const card = css({ color: "#2563eb", padding: "1rem" });",
 		    "converted": 1,
 		    "generatedFiles": [],

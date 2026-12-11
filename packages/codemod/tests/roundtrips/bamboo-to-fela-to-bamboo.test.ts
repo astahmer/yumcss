@@ -52,8 +52,7 @@ test("bamboo -> fela -> bamboo: preserves an actionable concrete round trip", as
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		export const card = renderer.renderRule({ "color": "red" });",
+		    "code": "export const card = renderer.renderRule({ "color": "red" });",
 		    "converted": 1,
 		    "generatedFiles": [],
 		    "loweringPlans": [
@@ -138,8 +137,7 @@ test("bamboo -> fela -> bamboo: retains the documented secondary API without sil
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		export const card = renderer.renderRule({ "display": "flex", "gap": "4" });",
+		    "code": "export const card = renderer.renderRule({ "display": "flex", "gap": "4" });",
 		    "converted": 1,
 		    "generatedFiles": [],
 		    "loweringPlans": [
@@ -240,8 +238,7 @@ test("bamboo -> fela -> bamboo: preserves concrete theme and project context var
 		  "amber": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		export const card = renderer.renderRule({ "color": "#2563eb" });",
+		      "code": "export const card = renderer.renderRule({ "color": "#2563eb" });",
 		      "converted": 1,
 		      "generatedFiles": [],
 		      "loweringPlans": [
@@ -313,8 +310,7 @@ test("bamboo -> fela -> bamboo: preserves concrete theme and project context var
 		  "blue": {
 		    "forward": {
 		      "changed": true,
-		      "code": "import "styled-system/css";
-		export const card = renderer.renderRule({ "color": "#2563eb" });",
+		      "code": "export const card = renderer.renderRule({ "color": "#2563eb" });",
 		      "converted": 1,
 		      "generatedFiles": [],
 		      "loweringPlans": [
@@ -401,8 +397,7 @@ test("bamboo -> fela -> bamboo: resolves token values across both concrete legs"
 		{
 		  "forward": {
 		    "changed": true,
-		    "code": "import "styled-system/css";
-		export const card = renderer.renderRule({ "color": "#2563eb" });",
+		    "code": "export const card = renderer.renderRule({ "color": "#2563eb" });",
 		    "converted": 1,
 		    "generatedFiles": [],
 		    "loweringPlans": [
