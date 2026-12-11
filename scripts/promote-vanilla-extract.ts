@@ -246,6 +246,8 @@ export async function runVanillaExtractInstalledProof(): Promise<VanillaExtractI
 			cpSync(sourceRoot, targetRoot, { recursive: true });
 			rmSync(join(targetRoot, "node_modules"), { recursive: true, force: true });
 			rmSync(join(targetRoot, "dist"), { recursive: true, force: true });
+			// The source lockfile pins Vanilla Extract, not the target's dependencies; a frozen (CI) install refuses it.
+			rmSync(join(targetRoot, "pnpm-lock.yaml"), { force: true });
 			writeFixture(targetRoot, true);
 			run("pnpm", ["install", "--ignore-scripts"], targetRoot);
 			const migration = parseInstalledProofMigration(
