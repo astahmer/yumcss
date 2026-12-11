@@ -998,6 +998,20 @@ describe("CSS-in-JS adapter contract v2", () => {
 		expect(result.code).not.toContain("css(styles.button)");
 	});
 
+	test("keeps pseudo-named Aphrodite rules and lowers rule _name to the class name", () => {
+		const result = runAdapterMigration(
+			'import { StyleSheet } from "aphrodite";\n' +
+				'const sheet = StyleSheet.create({ empty: {}, hover: { color: "red" } });\n' +
+				"export const names = [sheet.empty._name, sheet.hover._name];",
+			{ from: "aphrodite", to: "yumcss", file: "names.tsx", mode: "safe" },
+		);
+		expect(result.residuals).toEqual([]);
+		expect(result.code).toMatch(
+			/const sheet = \{ "empty": css\.class\(\{\s*\}\), "hover": css\.class\(\{ color: "red" \}\) \}/u,
+		);
+		expect(result.code).toContain("export const names = [sheet.empty, sheet.hover];");
+	});
+
 	test("migrates an Emotion object into styled-components with selectors and dynamics", () => {
 		const source = `import { css } from "@emotion/css";\nconst card = css({ color: theme.foreground, "&:hover": { color: "red" } });`;
 		const result = runAdapterMigration(source, {

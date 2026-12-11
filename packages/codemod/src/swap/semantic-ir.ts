@@ -1030,7 +1030,12 @@ function looksLikeCondition(name: string, options: StyleProgramOptions): boolean
 	);
 }
 
-function looksLikeNamedRuleKey(name: string, options: StyleProgramOptions): boolean {
+/** A bare key at the root of a named-rule map (`{ empty: {} }`) names a rule, never a pseudo. */
+function looksLikeNamedRuleKey(
+	name: string,
+	options: StyleProgramOptions,
+	atRoot: boolean,
+): boolean {
 	return (
 		options.namedRuleObjects === true &&
 		name !== "base" &&
@@ -1040,7 +1045,7 @@ function looksLikeNamedRuleKey(name: string, options: StyleProgramOptions): bool
 		!name.startsWith("&") &&
 		!name.startsWith(":") &&
 		!name.startsWith("@") &&
-		!PSEUDO_CONDITIONS.has(name.replace(/^:/, ""))
+		(atRoot || !PSEUDO_CONDITIONS.has(name))
 	);
 }
 
@@ -1412,7 +1417,7 @@ export function styleProgramFromSourceObject(
 				walk(valueNode, conditions);
 				continue;
 			}
-			if (sourceObject(valueNode) && looksLikeNamedRuleKey(name, options)) {
+			if (sourceObject(valueNode) && looksLikeNamedRuleKey(name, options, object === root)) {
 				const declarationStart = declarations.length;
 				const specialRuleStart = specialRules.length;
 				walk(valueNode, conditions);

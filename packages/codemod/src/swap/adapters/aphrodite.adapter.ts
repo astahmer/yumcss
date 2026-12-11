@@ -24,6 +24,13 @@ const rewriteAphroditeApplications = (context: AdapterRewriteContext): AdapterRe
 			const start = match.index ?? 0;
 			edits.push({ start, end: start + match[0].length, text: `${binding}.${rule}` });
 		}
+		const ruleName = new RegExp(`\\b${escapedBinding}\\.([A-Za-z_$][\\w$]*)\\._name\\b`, "g");
+		for (const match of context.code.matchAll(ruleName)) {
+			const rule = match[1];
+			if (rule === undefined) continue;
+			const start = match.index ?? 0;
+			edits.push({ start, end: start + match[0].length, text: `${binding}.${rule}` });
+		}
 	}
 	return { code: SourcePass.applyEdits(context.code, edits), residuals: [] };
 };
