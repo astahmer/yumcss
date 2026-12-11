@@ -1,13 +1,15 @@
 /**
  * Public runtime API throughput evidence. These measurements cover the
  * authoring lanes and the supporting runtime/build contracts separately from
- * the small hot-path regression harness in runtime-benchmark.test.ts.
+ * the small hot-path regression harness in runtime-benchmark.test.ts. The
+ * default suite runs each scenario once and checks the record covers it;
+ * `pnpm run test:benchmarks` measures them.
  */
 import { readFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
-import { updatingSnapshots } from "./snapshot-state.ts";
+import { measuringBenchmarks, updatingSnapshots } from "./snapshot-state.ts";
 import { createCx } from "../src/cx/index.ts";
 import { createStylesheet } from "../src/css/create-stylesheet.ts";
 import { createCss, createGeneratedCss } from "../src/css/create-css.ts";
@@ -902,7 +904,19 @@ test("runtime throughput comparisons require a matching environment", () => {
 	expect(sameRuntimeEnvironment(baseline, { ...baseline, node: "v24.19.0" })).toBe(false);
 });
 
-test("public runtime API throughput stays within the recorded evidence band", async () => {
+test("every benchmarked runtime API scenario runs", () => {
+	for (const scenario of SCENARIOS) expect(scenario.run, scenario.name).not.toThrow();
+});
+
+test("the runtime API record covers every benchmarked scenario", () => {
+	const baseline = JSON.parse(readFileSync(SNAPSHOT, "utf8")) as RuntimeSnapshot;
+	expect(baseline.scenarios.map((scenario) => scenario.name).toSorted()).toEqual(
+		SCENARIOS.map((scenario) => scenario.name).toSorted(),
+	);
+});
+
+test("public runtime API throughput stays within the recorded evidence band", async ({ skip }) => {
+	if (!measuringBenchmarks()) skip("wall-clock benchmark: run pnpm run test:benchmarks");
 	const measured = SCENARIOS.map(measure);
 	const snapshot = buildSnapshot(measured);
 	const positive = measured.every(
