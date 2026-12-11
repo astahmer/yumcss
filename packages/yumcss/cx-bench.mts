@@ -59,13 +59,17 @@ const LONG_B = [
 /** Locale-independent thousands grouping - the smoke test parses this output. */
 const groupDigits = (n: number): string => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-function measure(label: string, fn: () => void, samples = 15) {
+/** CX_BENCH_QUICK=1 runs one short sample per shape: the smoke test checks the output, not the speed. */
+const quick = process.env.CX_BENCH_QUICK === "1";
+
+function measure(label: string, fn: () => void, fullSamples = 15) {
+	const samples = quick ? 1 : fullSamples;
 	const medians: number[] = [];
 	// warmup
 	for (let i = 0; i < 3; i++) fn();
 	let best = Infinity;
 	for (let s = 0; s < samples; s++) {
-		const n = 20_000;
+		const n = quick ? 200 : 20_000;
 		const t0 = performance.now();
 		for (let i = 0; i < n; i++) fn();
 		const dt = performance.now() - t0;
