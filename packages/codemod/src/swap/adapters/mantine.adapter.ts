@@ -559,6 +559,39 @@ const MANTINE_SOURCE_COMPONENTS = {
 	Paper: "div",
 } as const;
 
+/** Mantine component props that change the component's own styles and mean nothing on an intrinsic element. */
+const MANTINE_COMPONENT_ONLY_PROPS =
+	/\s(inherit|inline|truncate|lineClamp|gradient|variant|span)(?=[\s=/>])/u;
+
+/**
+ * A Mantine component lowered to an intrinsic host keeps only its style props.
+ * One that has its own styles (Center centers) or carries a component-only prop
+ * (`Text inherit`) would change appearance, so it stays a Mantine component.
+ */
+const mantineHostResidual = (
+	program: StyleProgram,
+): StyleProgram["residuals"][number] | undefined => {
+	const openingTag = program.source?.hostOpenTag;
+	const tag = openingTag === undefined ? undefined : /^<\s*([A-Z][\w$]*)/u.exec(openingTag)?.[1];
+	if (openingTag === undefined || tag === undefined) return undefined;
+	if (!Object.hasOwn(MANTINE_SOURCE_COMPONENTS, tag))
+		return /\b(?:component|renderRoot)\s*=/u.test(openingTag)
+			? {
+					kind: StyleProgramResidualKindTag.Component,
+					text: tag,
+					hint: `Mantine ${tag} has its own styles; lowering it to its component override would drop them`,
+				}
+			: undefined;
+	const prop = MANTINE_COMPONENT_ONLY_PROPS.exec(openingTag)?.[1];
+	return prop === undefined
+		? undefined
+		: {
+				kind: StyleProgramResidualKindTag.Component,
+				text: prop,
+				hint: `Mantine ${tag} prop '${prop}' has no intrinsic element equivalent`,
+			};
+};
+
 export function createMantineAdapter(
 	options: { readonly moduleLoader?: ProjectModuleLoader | null } = {},
 ) {
@@ -829,6 +862,18 @@ export function createMantineAdapter(
 			return {
 				...parsed,
 				matches: parsed.matches.map((match) => {
+					const hostResidual =
+						context.targetId === CodemodAdapterId.YumCSS
+							? mantineHostResidual(match.program)
+							: undefined;
+					if (hostResidual !== undefined)
+						return {
+							...match,
+							program: {
+								...match.program,
+								residuals: [...match.program.residuals, hostResidual],
+							},
+						};
 					const program =
 						context.targetId === CodemodAdapterId.YumCSS
 							? canonicalizeSourceHost(match.program, MANTINE_SOURCE_COMPONENTS, "Mantine")

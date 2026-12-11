@@ -3023,6 +3023,31 @@ describe("CSS-in-JS adapter contract v2", () => {
 		expect(mantine.code).toContain('backgroundColor: "#fff"');
 	});
 
+	test("keeps Mantine component semantics that no intrinsic host can carry", () => {
+		const result = runAdapterMigration(
+			'import { Box, Center, Text } from "@mantine/core";\n' +
+				"export const App = () => (\n" +
+				'  <Box mt="md">\n' +
+				'    <Center inline component="span" style={{ gap: 5 }}>back</Center>\n' +
+				'    <Text component="time" c="dimmed" inherit>today</Text>\n' +
+				'    <Text c="dimmed">plain</Text>\n' +
+				"  </Box>\n" +
+				");",
+			{ from: "mantine", to: "yumcss", file: "App.tsx", mode: "safe" },
+		);
+		expect(result.code).not.toMatch(/<span[^>]*\binline\b/u);
+		expect(result.code).not.toMatch(/<time[^>]*\binherit\b/u);
+		expect(result.code).toContain('<Center inline component="span"');
+		expect(result.code).toContain('<Text component="time"');
+		expect(result.code).toContain("<p className={css.class({");
+		expect(result.residuals).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ kind: StyleProgramResidualKindTag.Component, text: "Center" }),
+				expect.objectContaining({ kind: StyleProgramResidualKindTag.Component, text: "inherit" }),
+			]),
+		);
+	});
+
 	test("keeps callback-valued host styles as explicit residuals", () => {
 		const result = runAdapterMigration(
 			'import { Box } from "@mui/material";\nexport const App = ({ theme }) => <Box sx={(theme) => ({ color: theme.palette.primary.main })} />;',
