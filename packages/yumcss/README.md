@@ -8,7 +8,7 @@ ordinary CSS or a clear runtime escape hatch.
 Install the package:
 
 ```sh
-pnpm add yumcss
+npm install yumcss
 ```
 
 Then choose the smallest API that matches the job:
@@ -49,11 +49,30 @@ their scope and evidence.
 
 ## A small example
 
+In an existing Vite app, define the styling function in `src/css.ts`:
+
 ```ts
 import { createCss } from "yumcss/css";
 import { defaultPreset } from "yumcss/preset/default";
 
-const css = createCss(defaultPreset);
+export const css = createCss(defaultPreset);
+```
+
+Register it in `vite.config.ts` alongside your existing plugins:
+
+```ts
+import { defineConfig } from "vite";
+import { yumcssExtractVite } from "yumcss/vite";
+import { css } from "./src/css";
+
+export default defineConfig({ plugins: [yumcssExtractVite(css)] });
+```
+
+Then use the generated class in your app entry:
+
+```ts
+import "yumcss:css";
+import { css } from "./css";
 
 export const card = css.class({
 	backgroundColor: "white",
@@ -62,6 +81,8 @@ export const card = css.class({
 	borderRadius: "lg",
 });
 ```
+
+For TypeScript, add `declare module "yumcss:css";` in `src/vite-env.d.ts`.
 
 The preset is the type boundary: tokens, conditions, and allowed values come
 from your project instead of a second hand-maintained vocabulary.
@@ -89,3 +110,4 @@ CSS.
 - [Design-system styles](https://github.com/astahmer/yumcss/blob/main/docs/src/content/docs/design-system/design-css.mdx)
 - [Build a component library](https://github.com/astahmer/yumcss/blob/main/docs/src/content/docs/components/component-library.mdx)
 - [SSR & streaming](https://github.com/astahmer/yumcss/blob/main/docs/src/content/docs/guides/ssr.mdx)
+- Reproduce the [typecheck](https://github.com/astahmer/yumcss/tree/main/benchmarks/styling-tsc) and [bundle size](https://github.com/astahmer/yumcss/tree/main/benchmarks/styling-size) benchmarks.

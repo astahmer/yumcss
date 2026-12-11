@@ -10,6 +10,13 @@ escape hatch.
 
 ## Start here
 
+```sh
+npm install yumcss
+```
+
+Follow the [minimal Vite example](./packages/yumcss/README.md#a-small-example) to
+extract a typed style object to a CSS class.
+
 | Your task                             | Guide                                                                    |
 | ------------------------------------- | ------------------------------------------------------------------------ |
 | Write typed CSS objects               | [Getting started](./docs/src/content/docs/start/quick-start.mdx)         |
@@ -107,6 +114,7 @@ shows, with screenshots.
 - [Tools](./docs/src/content/docs/tools/)
 - [Implementation status](./docs/src/content/docs/contributing/implementation-status.md)
 - [Current limitations](./docs/src/content/docs/contributing/limitations.md)
+- Reproduce the [typecheck](./benchmarks/styling-tsc/) and [bundle size](./benchmarks/styling-size/) benchmarks.
 
 ## Work on YumCSS
 
