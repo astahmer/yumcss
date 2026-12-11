@@ -13,7 +13,12 @@ echo "=== opentui e2e: PTY smoke of src/index.tsx ==="
 cap="$(mktemp)"
 # BSD macOS has no GNU timeout; the app exits itself (~400ms) and the
 # perl alarm only guards against a hang.
-perl -e 'alarm 20; exec @ARGV' script -q "$cap" bun run src/index.tsx >/dev/null 2>&1
+# util-linux script (Linux CI) takes the command through -c; BSD script takes it as trailing args.
+if script --version >/dev/null 2>&1; then
+	perl -e 'alarm 20; exec @ARGV' script -q -e -c "bun run src/index.tsx" "$cap" >/dev/null 2>&1
+else
+	perl -e 'alarm 20; exec @ARGV' script -q "$cap" bun run src/index.tsx >/dev/null 2>&1
+fi
 code=$?
 if [ $code -eq 0 ] && [ -s "$cap" ]; then
 	echo "PASS pty boot exits 0 with captured output ($(wc -c <"$cap" | tr -d ' ') bytes)"
