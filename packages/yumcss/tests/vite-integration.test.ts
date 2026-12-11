@@ -10,6 +10,7 @@
 import {
 	mkdirSync,
 	mkdtempSync,
+	realpathSync,
 	rmSync,
 	statSync,
 	symlinkSync,
@@ -342,8 +343,8 @@ describe("HMR", () => {
 		project.cssPlugin.handleHotUpdate({ file: frozen });
 	});
 
-	test("transitive composed theme changes refresh the extractor without restarting Vite", async () => {
-		const dir = mkdtempSync(join(tmpdir(), "yumcss-vite-preset-hmr-"));
+	test.each([".", "src"])("transitive theme HMR works with Vite rooted at %s", async (viteRoot) => {
+		const dir = realpathSync(mkdtempSync(join(tmpdir(), "yumcss-vite-preset-hmr-")));
 		const files: Record<string, string> = {
 			"src/theme-tokens.ts": `
 export const green500 = "#60A3BC";
@@ -389,7 +390,7 @@ export const className = css.class({ backgroundColor: "$green-500" });
 		const engine = createYumCSSEngineContext({ preset: initialPreset });
 		const cssPlugin = yumcssExtractVite(createCss(initialPreset), { root: dir, engine });
 		const hmrServer = await createServer({
-			root: dir,
+			root: join(dir, viteRoot),
 			plugins: [cssPlugin],
 			server: { middlewareMode: true },
 			appType: "custom",
@@ -399,8 +400,8 @@ export const className = css.class({ backgroundColor: "$green-500" });
 		const virtualId = (await hmrServer.pluginContainer.resolveId("yumcss:css", undefined))!.id;
 
 		try {
-			await hmrServer.ssrLoadModule("/src/design.ts");
-			const app = await hmrServer.transformRequest("/src/app.ts");
+			const appUrl = viteRoot === "." ? "/src/app.ts" : "/app.ts";
+			const app = await hmrServer.transformRequest(appUrl);
 			expect(app?.code).toBeDefined();
 			const before = await hmrServer.transformRequest(virtualId);
 			expect(before?.code).toContain("#60A3BC");

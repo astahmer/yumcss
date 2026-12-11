@@ -223,16 +223,14 @@ const compositionModulesToUpdate = (
 const ensureCompositionModuleGraph = async ({
 	server,
 	compositionModules,
-	root,
 }: {
 	server: ViteDevServer;
 	compositionModules: readonly string[];
-	root: string;
 }): Promise<void> => {
 	for (const compositionModule of compositionModules) {
 		const module = moduleForId(server, compositionModule);
 		if (module !== undefined && module.importedModules.size > 0) continue;
-		await server.ssrLoadModule(toViteModuleUrl(compositionModule, root), {
+		await server.ssrLoadModule(toViteModuleUrl(compositionModule, server.config.root), {
 			fixStacktrace: true,
 		});
 	}
@@ -313,18 +311,19 @@ const loadCssFactory = async ({
 	server,
 	compositionModule,
 	kind,
-	root,
 	currentPreset,
 }: {
 	server: ViteDevServer;
 	compositionModule: string;
 	kind: CssFactoryKind | undefined;
-	root: string;
 	currentPreset: CssExtractorPreset;
 }): Promise<CssFactoryWithPreset | undefined> => {
-	const namespace = await server.ssrLoadModule(toViteModuleUrl(compositionModule, root), {
-		fixStacktrace: true,
-	});
+	const namespace = await server.ssrLoadModule(
+		toViteModuleUrl(compositionModule, server.config.root),
+		{
+			fixStacktrace: true,
+		},
+	);
 	const candidates = Object.values(namespace).flatMap((value) => {
 		const metadata = readCssFactoryMetadata(value);
 		if (
@@ -441,7 +440,6 @@ export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractVit
 				server,
 				compositionModule,
 				kind: activeMetadata?.kind,
-				root,
 				currentPreset: activePreset,
 			});
 			if (next !== undefined) candidates.push(next);
@@ -599,7 +597,6 @@ export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractVit
 				await ensureCompositionModuleGraph({
 					server,
 					compositionModules: [...compositionModules.keys()],
-					root,
 				});
 				const affectedCompositionModules = [...compositionModules.keys()].filter(
 					(compositionModule) =>
