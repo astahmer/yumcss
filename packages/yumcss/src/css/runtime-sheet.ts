@@ -328,9 +328,7 @@ export function createRuntimeSheet(
 		const manifest = value.tokenManifest;
 		const manifestEntries = Array.isArray(manifest) ? Array.from(manifest) : undefined;
 		if (manifestEntries?.every(isRuntimeTokenManifestEntry)) {
-			const nextManifest = new Map(
-				manifestEntries.map((entry) => [entry.name, entry.fingerprint]),
-			);
+			const nextManifest = new Map(manifestEntries.map((entry) => [entry.name, entry.fingerprint]));
 			tokenManifestKnown =
 				nextManifest.size === manifestEntries.length &&
 				(value.tokens === "" || nextManifest.size > 0);
