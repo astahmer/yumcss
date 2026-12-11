@@ -1,5 +1,5 @@
 /**
- * Compiled with `exactOptionalPropertyTypes` by `tests/exact-optional-properties.test.ts`.
+ * Compiled with `exactOptionalPropertyTypes` against both source and published declarations.
  *
  * A preset built without `web` used to keep `web?: undefined`, which `CssPreset`'s `web?: PresetWeb`
  * refuses under that flag: `createCss` errored (TS2379) and every `css.class` argument collapsed to
