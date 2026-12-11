@@ -70,6 +70,7 @@ describe("migration-preview integration", () => {
 			expect(first.evaluation.diagnostics).toEqual([]);
 			expect(first.evaluation.artifacts?.targetCode).toMatchInlineSnapshot(`
 				"// src/Card.tsx
+				import "@emotion/css";
 				import { createUnsafeCss } from "yumcss/unsafe/css";
 				const css = createUnsafeCss();
 				export const card = css.class({ color: "red" });"

@@ -359,6 +359,7 @@ it("composes shared import rewrites into renamed migrated consumers", async () =
 	const migrated = readFileSync(join(project.root, "consumer.treat.ts"), "utf8");
 	expect(migrated).toContain('from "./styles.treat"');
 	expect(migrated).toContain('from "treat"');
-	expect(migrated).not.toContain("@emotion/css");
+	expect(migrated).toContain('import "@emotion/css";');
+	expect(migrated).not.toMatch(/from\s+["']@emotion\/css["']/u);
 	expect(migrated).not.toContain('from "./styles"');
 });
