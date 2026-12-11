@@ -158,6 +158,9 @@ function copyNodeModules(source: string, destination: string): void {
 		recursive: true,
 		dereference: true,
 		mode: constants.COPYFILE_FICLONE,
+		// Node 24's Linux fast path can preserve symlinks despite `dereference`.
+		// A filter selects the copy path that dereferences them.
+		filter: () => true,
 	});
 }
 
