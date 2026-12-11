@@ -42,7 +42,9 @@ jobs:
         run: pnpm --filter yumcss run test:types
 
       - name: Typecheck
-        run: pnpm run typecheck
+        run: |
+          pnpm --filter playground run editor:types
+          pnpm run typecheck
 
       - name: TypeScript package performance snapshot
         run: pnpm run bench:tsc

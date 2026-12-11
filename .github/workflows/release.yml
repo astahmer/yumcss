@@ -62,6 +62,7 @@ jobs:
         run: pnpm --filter yumcss --filter @yumcss/codemod --filter @yumcss/analyze --filter @yumcss/devtools --filter @yumcss/lint-plugin run build
       - name: typecheck + tests
         run: |
+          pnpm --filter playground run editor:types
           pnpm run typecheck
           pnpm run test
       - name: publish (provenance via OIDC)
