@@ -1804,16 +1804,20 @@ function runAdapterMigrationInternal(
 		converted > 0 && skipped === 0 && residuals.length === 0
 			? [...adapterSourceModulesToRemove, ...sourceModulesToRemove]
 			: [];
+	const isCompletelyRemovedSourceModule = (moduleSpecifier: string): boolean =>
+		completelyRemovedSourceModules.some(
+			(removed) => moduleSpecifier === removed || moduleSpecifier.startsWith(`${removed}/`),
+		);
 	if (converted > 0) {
 		code = MigrationOutput.removeSourceImports(code, {
 			modules: [...sourceModulesForRemoval, ...sourceModulesToRemove],
 			moduleMatchers: sourceOwnership.matchers,
 			reservedBindings: support.generatedBindings(imports),
-			sideEffectFreeModules: [
-				...(sourceOwnership.sideEffectFreeModules ?? []),
-				...completelyRemovedSourceModules,
+			sideEffectFreeModules: sourceOwnership.sideEffectFreeModules,
+			sideEffectFreeMatchers: [
+				...(sourceOwnership.sideEffectFreeMatchers ?? []),
+				isCompletelyRemovedSourceModule,
 			],
-			sideEffectFreeMatchers: sourceOwnership.sideEffectFreeMatchers,
 			file: support.fileWithExtension(options.file, outputExtension),
 		});
 	}
@@ -1973,20 +1977,20 @@ function runAdapterMigrationInternal(
 			reservedBindings: support.generatedBindings(
 				new Set([...imports].filter((statement) => !importsFromSourceModule(statement))),
 			),
-			sideEffectFreeModules: [
-				...(sourceOwnership.sideEffectFreeModules ?? []).filter(
-					(moduleSpecifier) =>
-						!targetOwnsSourceModule(moduleSpecifier) ||
-						explicitlyRemovedSourceModules.has(moduleSpecifier),
-				),
-				...completelyRemovedSourceModules,
-			],
-			sideEffectFreeMatchers: (sourceOwnership.sideEffectFreeMatchers ?? []).map(
-				(matcher) => (moduleSpecifier) =>
-					matcher(moduleSpecifier) &&
-					(!targetOwnsSourceModule(moduleSpecifier) ||
-						explicitlyRemovedSourceModules.has(moduleSpecifier)),
+			sideEffectFreeModules: sourceOwnership.sideEffectFreeModules?.filter(
+				(moduleSpecifier) =>
+					!targetOwnsSourceModule(moduleSpecifier) ||
+					explicitlyRemovedSourceModules.has(moduleSpecifier),
 			),
+			sideEffectFreeMatchers: [
+				...(sourceOwnership.sideEffectFreeMatchers ?? []).map(
+					(matcher) => (moduleSpecifier: string) =>
+						matcher(moduleSpecifier) &&
+						(!targetOwnsSourceModule(moduleSpecifier) ||
+							explicitlyRemovedSourceModules.has(moduleSpecifier)),
+				),
+				isCompletelyRemovedSourceModule,
+			],
 			file: outputFile,
 		});
 	}

@@ -76,6 +76,16 @@ export const App = () => <Box data-proof sx={{ width: 100, height: 100 }} />;`;
 	`);
 });
 
+test("a complete MUI migration drops a subpath runtime import", () => {
+	const source = `import Box from "@mui/material/Box";
+export const App = () => <Box data-proof sx={{ width: 100 }} />;`;
+	const result = muiToYumCSS.run({ source, file: "App.tsx", semantic: reactSemantic });
+
+	expect(result.converted).toBe(1);
+	expect(result.residuals).toEqual([]);
+	expect(result.code).not.toContain("@mui/material");
+});
+
 test("MUI numeric shadow tokens need the effective source theme", () => {
 	const source = `import { Box } from "@mui/material";
 export const App = () => <Box sx={{ boxShadow: 1, zIndex: "modal", maxWidth: "md" }} />;`;
