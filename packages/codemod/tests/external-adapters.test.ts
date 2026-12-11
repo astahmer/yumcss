@@ -1393,7 +1393,7 @@ describe("CSS-in-JS adapter contract v2", () => {
 		expect(result.code).toContain("defineComponent");
 		expect(result.code).toContain('import { createUnsafeCss } from "yumcss/unsafe/css";');
 		expect(result.code.indexOf("<script setup>")).toBeLessThan(
-			result.code.indexOf('import { defineComponent, h } from "vue";'),
+			result.code.indexOf('import { defineComponent, h, normalizeClass } from "vue";'),
 		);
 		expect(result.code).not.toMatch(/^import .*vue.*\n<script setup>/);
 		expect(result.code).toContain('import "vue-styled-components";');
