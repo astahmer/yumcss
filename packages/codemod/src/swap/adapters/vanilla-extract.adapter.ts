@@ -291,11 +291,17 @@ const vanillaExtractAdapter = defineCodemodAdapter({
 			const unsupportedVariables = variables.filter(
 				(variable) => !handledVariables.includes(variable),
 			);
+			const binding = /\bruntimeCss\./u.test(code) ? "runtimeCss" : "css";
 			let rewritten = code;
 			for (const variable of handledVariables) {
+				const name = `--pw-${variable.name}`;
+				const registration =
+					variable.descriptor === undefined
+						? ""
+						: `\n${binding}.sheet.registerSemanticRules([{ kind: "property", name: ${JSON.stringify(name)}, declarations: [{ property: "syntax", value: ${JSON.stringify(variable.descriptor.syntax)} }, { property: "inherits", value: ${variable.descriptor.inherits} }, { property: "initial-value", value: ${JSON.stringify(variable.descriptor.initialValue)} }] }]);`;
 				rewritten = rewritten.replace(
 					variable.declaration,
-					`const ${variable.name} = "--pw-${variable.name}";`,
+					`const ${variable.name} = ${JSON.stringify(name)};${registration}`,
 				);
 			}
 			if (/\bfallbackVar\s*\(/u.test(rewritten)) {
@@ -303,28 +309,15 @@ const vanillaExtractAdapter = defineCodemodAdapter({
 				if (!/\b(?:const|let|var)\s+__yumcssFallbackVar\b/u.test(rewritten))
 					rewritten = `${runtimeFallbackVar}\n${rewritten}`;
 			}
-			const descriptors = handledVariables.flatMap((variable) =>
-				variable.descriptor === undefined
-					? []
-					: [{ name: `--pw-${variable.name}`, descriptor: variable.descriptor }],
-			);
-			let runtimeImports: readonly string[] | undefined;
-			if (descriptors.length > 0) {
-				const binding = /\bruntimeCss\./u.test(rewritten) ? "runtimeCss" : "css";
-				const registrations = descriptors
-					.map(
-						({ name, descriptor }) =>
-							`{ kind: "property", name: ${JSON.stringify(name)}, declarations: [{ property: "syntax", value: ${JSON.stringify(descriptor.syntax)} }, { property: "inherits", value: ${descriptor.inherits} }, { property: "initial-value", value: ${JSON.stringify(descriptor.initialValue)} }] }`,
-					)
-					.join(", ");
-				if (project?.runtimeCssModule === undefined)
-					runtimeImports = [
-						'import { createRuntimeCss } from "yumcss/css/runtime";',
-						'import { defaultPreset } from "yumcss/preset/default";',
-						`const ${binding} = createRuntimeCss(defaultPreset);`,
-					];
-				rewritten = `${binding}.sheet.registerSemanticRules([${registrations}]);\n${rewritten}`;
-			}
+			const runtimeImports =
+				handledVariables.some((variable) => variable.descriptor !== undefined) &&
+				project?.runtimeCssModule === undefined
+					? [
+							'import { createRuntimeCss } from "yumcss/css/runtime";',
+							'import { defaultPreset } from "yumcss/preset/default";',
+							`const ${binding} = createRuntimeCss(defaultPreset);`,
+						]
+					: undefined;
 			return {
 				code: rewritten,
 				...(runtimeImports === undefined ? {} : { imports: runtimeImports }),

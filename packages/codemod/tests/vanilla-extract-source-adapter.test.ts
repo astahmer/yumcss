@@ -273,5 +273,10 @@ describe("Vanilla Extract source adapter", () => {
 		expect(result.code).toContain('const progress = "--pw-progress";');
 		expect(result.code).toContain('kind: "property"');
 		expect(result.code).toContain('name: "--pw-progress"');
+		const binding = /const (\w+) = createRuntimeCss\(/u.exec(result.code)?.[1];
+		expect(binding).toBeDefined();
+		expect(result.code.indexOf(`${binding}.sheet.registerSemanticRules(`)).toBeGreaterThan(
+			result.code.indexOf(`const ${binding} = createRuntimeCss(`),
+		);
 	});
 });
