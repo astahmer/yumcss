@@ -14,8 +14,26 @@ escape hatch.
 npm install yumcss
 ```
 
-Follow the [minimal Vite example](./packages/yumcss/README.md#a-small-example) to
-extract a typed style object to a CSS class.
+```ts
+// src/css.ts: the preset is the type boundary (tokens, conditions, allowed values)
+import { createCss } from "yumcss/css";
+import { defaultPreset } from "yumcss/preset/default";
+export const css = createCss(defaultPreset);
+
+// vite.config.ts
+import { defineConfig } from "vite";
+import { yumcssExtractVite } from "yumcss/vite";
+import { css } from "./src/css";
+export default defineConfig({ plugins: [yumcssExtractVite(css)] });
+
+// src/main.ts: type-checked against the preset, extracted to a CSS class at build time
+import "yumcss:css";
+import { css } from "./css";
+export const card = css.class({ backgroundColor: "white", padding: 4, borderRadius: "lg" });
+```
+
+The [minimal Vite example](./packages/yumcss/README.md#a-small-example) walks
+through the same setup, including the TypeScript declaration for `yumcss:css`.
 
 | Your task                             | Guide                                                                    |
 | ------------------------------------- | ------------------------------------------------------------------------ |
