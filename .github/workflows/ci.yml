@@ -93,4 +93,14 @@ jobs:
           node-version: 24
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter yumcss --filter @yumcss/codemod --filter @yumcss/analyze --filter @yumcss/devtools --filter @yumcss/lint-plugin run build
-      - run: npx pkg-pr-new publish './packages/yumcss' './packages/codemod' './packages/analyze' './packages/devtools' './packages/lint-plugin'
+      - name: Publish preview packages
+        # Skips cleanly until https://github.com/apps/pkg-pr-new is installed on the repository.
+        run: |
+          set +e
+          npx pkg-pr-new publish './packages/yumcss' './packages/codemod' './packages/analyze' './packages/devtools' './packages/lint-plugin' 2>&1 | tee pkg-pr-new.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ] && grep -q "pkg-pr-new is not installed" pkg-pr-new.log; then
+            echo "Preview packages skipped: install https://github.com/apps/pkg-pr-new on this repository to enable them." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          exit "$status"
