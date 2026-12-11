@@ -869,7 +869,8 @@ describe("runtime CSS-in-JS sheet", () => {
 
 	test("ignores sparse token manifest entries during hydration", () => {
 		const sheet = createRuntimeSheet({ autoMount: false });
-		const tokenManifest = new Array<{ name: string; fingerprint: string }>(1);
+		const tokenManifest: { name: string; fingerprint: string }[] = [];
+		tokenManifest.length = 1;
 
 		expect(() => sheet.hydrate({ tokens: "", rules: [], tokenManifest })).not.toThrow();
 		expect(sheet.css()).toBe("");
@@ -880,7 +881,8 @@ describe("runtime CSS-in-JS sheet", () => {
 		const sheet = createRuntimeSheet({ autoMount: false });
 		sheet.register([{ id: "old", css: ".old{color:red}", priority: 0 }]);
 		expect(sheet.css()).toBe(".old{color:red}");
-		const tokenManifest = new Array<{ name: string; fingerprint: string }>(1);
+		const tokenManifest: { name: string; fingerprint: string }[] = [];
+		tokenManifest.length = 1;
 
 		expect(() =>
 			sheet.hydrate({
@@ -1159,7 +1161,8 @@ describe("runtime CSS-in-JS sheet", () => {
 
 	test("ignores sparse semantic condition arrays without throwing", () => {
 		const sheet = createRuntimeSheet({ autoMount: false });
-		const conditions = new Array<string>(1);
+		const conditions: string[] = [];
+		conditions.length = 1;
 
 		expect(() =>
 			sheet.registerSemanticRules([
@@ -1176,7 +1179,8 @@ describe("runtime CSS-in-JS sheet", () => {
 
 	test("ignores sparse semantic declaration arrays", () => {
 		const sheet = createRuntimeSheet({ autoMount: false });
-		const declarations = new Array<{ property: string; value: string }>(1);
+		const declarations: { property: string; value: string }[] = [];
+		declarations.length = 1;
 
 		expect(() =>
 			sheet.registerSemanticRules([
