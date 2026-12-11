@@ -264,6 +264,10 @@ export async function browserProof(options: {
 				if (state === "hover") {
 					await page.hover("[data-proof]");
 					await page.waitForTimeout(200);
+				} else {
+					// The proof element sits at the page origin, where the pointer can start (Linux Chromium did):
+					// pin the pointer off it so the base state never measures `:hover`.
+					await page.mouse.move(639, 239);
 				}
 				computed[label][state] = await page.$eval(
 					"[data-proof]",
