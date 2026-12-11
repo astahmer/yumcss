@@ -1,14 +1,15 @@
 /**
  * Runtime throughput evidence. Unlike runtime-size.test.ts, these numbers are
  * machine-dependent, so the snapshot is an explicit record rather than an
- * exact regression gate. Normal runs enforce a broad slowdown floor; pass
- * `-u` intentionally to refresh the measured record.
+ * exact regression gate. The default suite proves the benchmarked calls and
+ * that the record covers them; `pnpm run test:benchmarks` measures them
+ * against a broad slowdown floor, and `-u` refreshes the measured record.
  */
 import { readFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
-import { updatingSnapshots } from "./snapshot-state.ts";
+import { measuringBenchmarks, updatingSnapshots } from "./snapshot-state.ts";
 import { createUnsafeCss } from "../src/unsafe/css.ts";
 import { createCx } from "../src/cx/index.ts";
 import { createRuntimeCss, createRuntimeSheet } from "../src/css/runtime.ts";
@@ -61,86 +62,101 @@ const measure = (fn: () => void, iterations: number): BenchmarkRecord => {
 	};
 };
 
-test("runtime throughput stays within the recorded evidence band", async () => {
-	const styles = {
-		display: "flex",
-		alignItems: "center",
-		gap: "8px",
-		padding: "12px",
-		borderRadius: "6px",
-		backgroundColor: "#3182ce",
-		color: "#ffffff",
-		fontWeight: 600,
-	};
-	const twStyles = {
-		display: "flex",
-		alignItems: "center",
-		gap: "2",
-		padding: "3",
-		rounded: "md",
-		bg: "blue-600",
-		text: "white",
-	};
-	const nestedStyles = {
-		_hover: { color: "red", padding: "4px" },
-		md: { color: "blue", margin: "8px" },
-	};
-	const mergeStyles = {
-		color: "red",
-		padding: "4px",
-		_hover: { backgroundColor: "black" },
-	};
-	const mergeOverrides = {
-		color: "blue",
-		gap: "8px",
-		_hover: { color: "white" },
-	};
-	const mergeState = {
-		backgroundColor: "white",
-		_hover: { padding: "12px" },
-	};
-	const runtimeStyles = {
-		color: "$blue-500",
-		padding: 12,
-		_hover: { color: "$red-500", margin: "8px" },
-	};
-	const runtimeRule = { id: "benchmark-rule", css: ".benchmark-rule{color:red}", priority: 0 };
-	const nestedCxInputs = ["flex", "items-center"] as const;
-	const mergeMap = css(mergeStyles);
-	const overrideMap = css(mergeOverrides);
-	const stateMap = css(mergeState);
-	const results: Record<BenchmarkName, BenchmarkRecord> = {
-		"css.flat": measure(() => css.class(styles), 40_000),
-		"css.nested": measure(() => nestedCss.class(nestedStyles), 40_000),
-		"css.merge": measure(() => css.class(mergeStyles, mergeOverrides), 40_000),
-		"css.compose": measure(() => css(mergeStyles, mergeOverrides, mergeState), 40_000),
-		"css.props": measure(() => css.props(mergeMap, overrideMap, stateMap), 40_000),
-		"runtime.css": measure(() => runtimeCss.class(runtimeStyles), 30_000),
-		"runtime.sheet": measure(() => runtimeSheet.register([runtimeRule]), 1_000_000),
-		tw: measure(() => compileStyles(twStyles, {}), 80_000),
-		"cx.maps": measure(() => cssCx(mergeMap, overrideMap, stateMap), 40_000),
-		"cx.plain": measure(() => cx("flex items-center gap-2", "grid gap-4"), 1_000_000),
-		"cx.nested": measure(() => cx(nestedCxInputs, "grid"), 80_000),
+const styles = {
+	display: "flex",
+	alignItems: "center",
+	gap: "8px",
+	padding: "12px",
+	borderRadius: "6px",
+	backgroundColor: "#3182ce",
+	color: "#ffffff",
+	fontWeight: 600,
+};
+const twStyles = {
+	display: "flex",
+	alignItems: "center",
+	gap: "2",
+	padding: "3",
+	rounded: "md",
+	bg: "blue-600",
+	text: "white",
+};
+const nestedStyles = {
+	_hover: { color: "red", padding: "4px" },
+	md: { color: "blue", margin: "8px" },
+};
+const mergeStyles = {
+	color: "red",
+	padding: "4px",
+	_hover: { backgroundColor: "black" },
+};
+const mergeOverrides = {
+	color: "blue",
+	gap: "8px",
+	_hover: { color: "white" },
+};
+const mergeState = {
+	backgroundColor: "white",
+	_hover: { padding: "12px" },
+};
+const runtimeStyles = {
+	color: "$blue-500",
+	padding: 12,
+	_hover: { color: "$red-500", margin: "8px" },
+};
+const runtimeRule = { id: "benchmark-rule", css: ".benchmark-rule{color:red}", priority: 0 };
+const nestedCxInputs = ["flex", "items-center"] as const;
+const mergeMap = css(mergeStyles);
+const overrideMap = css(mergeOverrides);
+const stateMap = css(mergeState);
+const scenarios: Record<BenchmarkName, { readonly run: () => void; readonly iterations: number }> =
+	{
+		"css.flat": { run: () => css.class(styles), iterations: 40_000 },
+		"css.nested": { run: () => nestedCss.class(nestedStyles), iterations: 40_000 },
+		"css.merge": { run: () => css.class(mergeStyles, mergeOverrides), iterations: 40_000 },
+		"css.compose": { run: () => css(mergeStyles, mergeOverrides, mergeState), iterations: 40_000 },
+		"css.props": { run: () => css.props(mergeMap, overrideMap, stateMap), iterations: 40_000 },
+		"runtime.css": { run: () => runtimeCss.class(runtimeStyles), iterations: 30_000 },
+		"runtime.sheet": { run: () => runtimeSheet.register([runtimeRule]), iterations: 1_000_000 },
+		tw: { run: () => compileStyles(twStyles, {}), iterations: 80_000 },
+		"cx.maps": { run: () => cssCx(mergeMap, overrideMap, stateMap), iterations: 40_000 },
+		"cx.plain": { run: () => cx("flex items-center gap-2", "grid gap-4"), iterations: 1_000_000 },
+		"cx.nested": { run: () => cx(nestedCxInputs, "grid"), iterations: 80_000 },
 	};
 
+test("benchmarked runtime calls produce their documented output", () => {
+	for (const scenario of Object.values(scenarios)) scenario.run();
 	const cssOutput = css.class(styles);
-	const nestedCssOutput = nestedCss.class(nestedStyles);
 	const composedOutput = css(mergeStyles, mergeOverrides, mergeState);
-	const composedProps = css.props(mergeMap, overrideMap, stateMap);
-	const cxMapsOutput = cssCx(mergeMap, overrideMap, stateMap);
-	const runtimeOutput = runtimeCss.class(runtimeStyles);
 	expect(cssOutput.split(" ")).toHaveLength(8);
 	expect(cssOutput).not.toContain("[object");
-	expect(nestedCssOutput).not.toContain("[object");
+	expect(nestedCss.class(nestedStyles)).not.toContain("[object");
 	expect(composedOutput.color).toBe(overrideMap.color);
 	expect(composedOutput.backgroundColor).toBe(stateMap.backgroundColor);
-	expect(composedProps.className).toContain(overrideMap.color);
-	expect(cxMapsOutput).toContain(overrideMap.color);
-	expect(runtimeOutput).not.toContain("[object");
+	expect(css.props(mergeMap, overrideMap, stateMap).className).toContain(overrideMap.color);
+	expect(cssCx(mergeMap, overrideMap, stateMap)).toContain(overrideMap.color);
+	expect(runtimeCss.class(runtimeStyles)).not.toContain("[object");
 	expect(runtimeSheet.css()).toContain("color");
 	expect(compileStyles(twStyles, {})).toContain("bg-blue-600");
 	expect(cx("flex items-center", "gap-4")).toBe("flex items-center gap-4");
 	expect(cx(nestedCxInputs, "grid")).toBe("flex items-center grid");
+});
+
+test("the throughput record covers every benchmarked call", () => {
+	const baseline = JSON.parse(readFileSync(SNAPSHOT, "utf8")) as Record<string, BenchmarkRecord>;
+	expect(Object.keys(baseline).toSorted()).toEqual(Object.keys(scenarios).toSorted());
+	for (const [name, scenario] of Object.entries(scenarios))
+		expect(baseline[name]?.iterations, name).toBe(scenario.iterations);
+});
+
+test("runtime throughput stays within the recorded evidence band", async ({ skip }) => {
+	if (!measuringBenchmarks()) skip("wall-clock benchmark: run pnpm run test:benchmarks");
+	const results = Object.fromEntries(
+		Object.entries(scenarios).map(([name, scenario]) => [
+			name,
+			measure(scenario.run, scenario.iterations),
+		]),
+	) as Record<BenchmarkName, BenchmarkRecord>;
 	for (const [name, result] of Object.entries(results)) {
 		expect(result.median, `${name} reported an invalid median`).toBeGreaterThan(0);
 		expect(result.p10, `${name} reported an invalid p10`).toBeGreaterThan(0);
@@ -157,16 +173,11 @@ test("runtime throughput stays within the recorded evidence band", async () => {
 		BenchmarkRecord
 	>;
 	for (const [name, result] of Object.entries(results) as Array<[BenchmarkName, BenchmarkRecord]>) {
-		const reference = baseline[name];
-		expect(
-			reference,
-			`missing ${name} benchmark snapshot; run pnpm run test:benchmarks -u`,
-		).toBeDefined();
 		// Throughput is noisy across machines. A 50% floor catches a real
 		// algorithmic regression without making CI depend on CPU scheduling.
 		expect(
 			result.median,
-			`${name} regressed from ${reference!.median} to ${result.median} ops/sec`,
-		).toBeGreaterThan(reference!.median * 0.5);
+			`${name} regressed from ${baseline[name].median} to ${result.median} ops/sec`,
+		).toBeGreaterThan(baseline[name].median * 0.5);
 	}
 });
