@@ -53,12 +53,12 @@ test("vue-styled -> yumcss -> vue-styled: preserves an actionable concrete round
 		  "forward": {
 		    "changed": true,
 		    "code": "import "vue-styled-components";
-		import { defineComponent, h } from "vue";
+		import { defineComponent, h, normalizeClass } from "vue";
 		import { createUnsafeCss } from "yumcss/unsafe/css";
 		import { createCx } from "yumcss/cx";
 		const cx = createCx();
 		const css = createUnsafeCss();
-		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = css.class({ color: "red", padding: "1rem" }); return () => h("div", { ...attrs, class: cx(style, attrs.class) }, slots.default?.()); } });",
+		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = css.class({ color: "red", padding: "1rem" }); return () => h("div", { ...attrs, class: cx(style, normalizeClass(attrs.class)) }, slots.default?.()); } });",
 		    "converted": 1,
 		    "generatedFiles": [],
 		    "loweringPlans": [
@@ -91,11 +91,11 @@ test("vue-styled -> yumcss -> vue-styled: preserves an actionable concrete round
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import { defineComponent, h } from "vue";
+		    "code": "import { defineComponent, h, normalizeClass } from "vue";
 		import { createCx } from "yumcss/cx";
 		import styled from "vue-styled-components";
 		const cx = createCx();
-		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = styled.div\`color: red; padding: 1rem;\`; return () => h("div", { ...attrs, class: cx(style, attrs.class) }, slots.default?.()); } });",
+		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = styled.div\`color: red; padding: 1rem;\`; return () => h("div", { ...attrs, class: cx(style, normalizeClass(attrs.class)) }, slots.default?.()); } });",
 		    "converted": 1,
 		    "generatedFiles": [],
 		    "loweringPlans": [
@@ -146,12 +146,12 @@ test("vue-styled -> yumcss -> vue-styled: retains the documented secondary API w
 		  "forward": {
 		    "changed": true,
 		    "code": "import "vue-styled-components";
-		import { defineComponent, h } from "vue";
+		import { defineComponent, h, normalizeClass } from "vue";
 		import { createUnsafeCss } from "yumcss/unsafe/css";
 		import { createCx } from "yumcss/cx";
 		const cx = createCx();
 		const css = createUnsafeCss();
-		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = css.class({ color: "red", padding: "1rem" }); return () => h("div", { ...attrs, class: cx(style, attrs.class) }, slots.default?.()); } });",
+		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = css.class({ color: "red", padding: "1rem" }); return () => h("div", { ...attrs, class: cx(style, normalizeClass(attrs.class)) }, slots.default?.()); } });",
 		    "converted": 1,
 		    "generatedFiles": [],
 		    "loweringPlans": [
@@ -184,11 +184,11 @@ test("vue-styled -> yumcss -> vue-styled: retains the documented secondary API w
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import { defineComponent, h } from "vue";
+		    "code": "import { defineComponent, h, normalizeClass } from "vue";
 		import { createCx } from "yumcss/cx";
 		import styled from "vue-styled-components";
 		const cx = createCx();
-		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = styled.div\`color: red; padding: 1rem;\`; return () => h("div", { ...attrs, class: cx(style, attrs.class) }, slots.default?.()); } });",
+		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = styled.div\`color: red; padding: 1rem;\`; return () => h("div", { ...attrs, class: cx(style, normalizeClass(attrs.class)) }, slots.default?.()); } });",
 		    "converted": 1,
 		    "generatedFiles": [],
 		    "loweringPlans": [
@@ -255,12 +255,12 @@ test("vue-styled -> yumcss -> vue-styled: preserves concrete theme and project c
 		    "forward": {
 		      "changed": true,
 		      "code": "import "vue-styled-components";
-		import { defineComponent, h } from "vue";
+		import { defineComponent, h, normalizeClass } from "vue";
 		import { createUnsafeCss } from "yumcss/unsafe/css";
 		import { createCx } from "yumcss/cx";
 		const cx = createCx();
 		const css = createUnsafeCss();
-		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = css.class({ color: "#2563eb", padding: "1rem" }); return () => h("div", { ...attrs, class: cx(style, attrs.class) }, slots.default?.()); } });",
+		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = css.class({ color: "#2563eb", padding: "1rem" }); return () => h("div", { ...attrs, class: cx(style, normalizeClass(attrs.class)) }, slots.default?.()); } });",
 		      "converted": 1,
 		      "generatedFiles": [],
 		      "loweringPlans": [
@@ -293,11 +293,11 @@ test("vue-styled -> yumcss -> vue-styled: preserves concrete theme and project c
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import { defineComponent, h } from "vue";
+		      "code": "import { defineComponent, h, normalizeClass } from "vue";
 		import { createCx } from "yumcss/cx";
 		import styled from "vue-styled-components";
 		const cx = createCx();
-		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = styled.div\`color: #2563eb; padding: 1rem;\`; return () => h("div", { ...attrs, class: cx(style, attrs.class) }, slots.default?.()); } });",
+		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = styled.div\`color: #2563eb; padding: 1rem;\`; return () => h("div", { ...attrs, class: cx(style, normalizeClass(attrs.class)) }, slots.default?.()); } });",
 		      "converted": 1,
 		      "generatedFiles": [],
 		      "loweringPlans": [
@@ -335,12 +335,12 @@ test("vue-styled -> yumcss -> vue-styled: preserves concrete theme and project c
 		    "forward": {
 		      "changed": true,
 		      "code": "import "vue-styled-components";
-		import { defineComponent, h } from "vue";
+		import { defineComponent, h, normalizeClass } from "vue";
 		import { createUnsafeCss } from "yumcss/unsafe/css";
 		import { createCx } from "yumcss/cx";
 		const cx = createCx();
 		const css = createUnsafeCss();
-		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = css.class({ color: "brand", padding: "1rem" }); return () => h("div", { ...attrs, class: cx(style, attrs.class) }, slots.default?.()); } });",
+		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = css.class({ color: "brand", padding: "1rem" }); return () => h("div", { ...attrs, class: cx(style, normalizeClass(attrs.class)) }, slots.default?.()); } });",
 		      "converted": 1,
 		      "generatedFiles": [],
 		      "loweringPlans": [
@@ -373,11 +373,11 @@ test("vue-styled -> yumcss -> vue-styled: preserves concrete theme and project c
 		    },
 		    "reverse": {
 		      "changed": true,
-		      "code": "import { defineComponent, h } from "vue";
+		      "code": "import { defineComponent, h, normalizeClass } from "vue";
 		import { createCx } from "yumcss/cx";
 		import styled from "vue-styled-components";
 		const cx = createCx();
-		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = styled.div\`color: #2563eb; padding: 1rem;\`; return () => h("div", { ...attrs, class: cx(style, attrs.class) }, slots.default?.()); } });",
+		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = styled.div\`color: #2563eb; padding: 1rem;\`; return () => h("div", { ...attrs, class: cx(style, normalizeClass(attrs.class)) }, slots.default?.()); } });",
 		      "converted": 1,
 		      "generatedFiles": [],
 		      "loweringPlans": [
@@ -431,12 +431,12 @@ test("vue-styled -> yumcss -> vue-styled: resolves token values across both conc
 		  "forward": {
 		    "changed": true,
 		    "code": "import "vue-styled-components";
-		import { defineComponent, h } from "vue";
+		import { defineComponent, h, normalizeClass } from "vue";
 		import { createUnsafeCss } from "yumcss/unsafe/css";
 		import { createCx } from "yumcss/cx";
 		const cx = createCx();
 		const css = createUnsafeCss();
-		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = css.class({ color: "brand", padding: "1rem" }); return () => h("div", { ...attrs, class: cx(style, attrs.class) }, slots.default?.()); } });",
+		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = css.class({ color: "brand", padding: "1rem" }); return () => h("div", { ...attrs, class: cx(style, normalizeClass(attrs.class)) }, slots.default?.()); } });",
 		    "converted": 1,
 		    "generatedFiles": [],
 		    "loweringPlans": [
@@ -469,11 +469,11 @@ test("vue-styled -> yumcss -> vue-styled: resolves token values across both conc
 		  },
 		  "reverse": {
 		    "changed": true,
-		    "code": "import { defineComponent, h } from "vue";
+		    "code": "import { defineComponent, h, normalizeClass } from "vue";
 		import { createCx } from "yumcss/cx";
 		import styled from "vue-styled-components";
 		const cx = createCx();
-		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = styled.div\`color: #2563eb; padding: 1rem;\`; return () => h("div", { ...attrs, class: cx(style, attrs.class) }, slots.default?.()); } });",
+		export const Card = defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = styled.div\`color: #2563eb; padding: 1rem;\`; return () => h("div", { ...attrs, class: cx(style, normalizeClass(attrs.class)) }, slots.default?.()); } });",
 		    "converted": 1,
 		    "generatedFiles": [],
 		    "loweringPlans": [

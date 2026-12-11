@@ -3023,6 +3023,21 @@ describe("CSS-in-JS adapter contract v2", () => {
 		expect(mantine.code).toContain('backgroundColor: "#fff"');
 	});
 
+	test("joins a Vue styled component's fallthrough class through Vue's class normalizer", () => {
+		const result = runAdapterMigration(
+			'import styled from "vue-styled-components";\nexport const Card = styled.div`color: red;`;',
+			{
+				from: "vue-styled",
+				to: "yumcss",
+				file: "Card.ts",
+				mode: "safe",
+				semantic: { source: { framework: BuiltinHostFramework.Vue } },
+			},
+		);
+		expect(result.code).toContain("class: cx(style, normalizeClass(attrs.class))");
+		expect(result.code).toMatch(/import \{[^}]*\bnormalizeClass\b[^}]*\} from "vue";/u);
+	});
+
 	test("keeps Mantine component semantics that no intrinsic host can carry", () => {
 		const result = runAdapterMigration(
 			'import { Box, Center, Text } from "@mantine/core";\n' +

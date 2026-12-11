@@ -2034,9 +2034,9 @@ function staticComponent(
 				? "attrs"
 				: `Object.fromEntries(Object.entries(attrs).filter(([key]) => !${JSON.stringify(componentPropNames)}.includes(key)))`;
 		return {
-			text: `defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = ${style}; return () => h(${tagExpression}, { ...${forwardedAttrs}, class: cx(style, attrs.class) }, slots.default?.()); } })`,
+			text: `defineComponent({ inheritAttrs: false, setup(_props, { attrs: rawAttrs, slots }) { const attrs = rawAttrs; const style = ${style}; return () => h(${tagExpression}, { ...${forwardedAttrs}, class: cx(style, normalizeClass(attrs.class)) }, slots.default?.()); } })`,
 			imports: [
-				'import { defineComponent, h } from "vue";',
+				'import { defineComponent, h, normalizeClass } from "vue";',
 				'import { createUnsafeCss } from "yumcss/unsafe/css";',
 				'import { createCx } from "yumcss/cx";',
 				"const css = createUnsafeCss();",

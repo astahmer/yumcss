@@ -66,12 +66,12 @@
 		},
 		"hydrationErrors": [],
 		"runtimeStyleBytes": {
-			"source": 2882,
+			"source": 2880,
 			"target": 695
 		}
 	},
 	"css": {
-		"sourceBytes": 2882,
+		"sourceBytes": 2880,
 		"targetBytes": 892,
 		"targetNotLarger": true,
 		"comparison": "comparable"
