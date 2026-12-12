@@ -306,6 +306,7 @@ type ExpectedPublicValueExports = {
 		| "createObjectBackend"
 		| "createObjectCss"
 		| "createObjectCx"
+		| "createObjectStates"
 		| "createOpentuiBackend"
 		| "createReactStrictDomBackend"
 		| "createRnBackend"
@@ -755,6 +756,8 @@ type PublicTypeExportWitness = {
 		import("yumcss/backends").ObjectBackendOptions,
 		import("yumcss/backends").ObjectCssFn<never>,
 		import("yumcss/backends").ObjectCxFn,
+		import("yumcss/backends").ObjectStatePolicy,
+		import("yumcss/backends").ObjectStateSlot,
 		import("yumcss/backends").OpentuiBackendOptions,
 		import("yumcss/backends").ReactStrictDomBackend,
 		import("yumcss/backends").ReactStrictDomBackendOptions,

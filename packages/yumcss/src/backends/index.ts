@@ -4,6 +4,7 @@ export {
 	createObjectBackend,
 	createObjectCss,
 	createObjectCx,
+	createObjectStates,
 	createDesignObjectCss,
 } from "./object.ts";
 export type {
@@ -11,6 +12,8 @@ export type {
 	ObjectBackendOptions,
 	ObjectCssFn,
 	ObjectCxFn,
+	ObjectStatePolicy,
+	ObjectStateSlot,
 	TargetStyle,
 } from "./object.ts";
 export { createRnBackend } from "./react-native.ts";

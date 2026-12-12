@@ -15,10 +15,32 @@ import { StyleBackendId } from "./types.ts";
 /** A target style object: camelCase props, target-native values. */
 export type TargetStyle = Record<string, unknown>;
 
+/**
+ * Conditions a target expresses natively as a nested state object (canvas
+ * `hover: {...}`) instead of through a resolver. The engine only routes a
+ * declaration to `key(...)`; the policy owns validation (see object-states.ts),
+ * so targets without states pay nothing for it. A state name must not also
+ * have a resolver; the target that owns the policy enforces that.
+ */
+export interface ObjectStatePolicy {
+	/** The condition names it owns, without `_`. */
+	readonly names: readonly string[];
+	/** The target key for a declaration under these conditions (names without `_`), if any. */
+	key(conditions: readonly string[]): string | undefined;
+	/** Refusals for a declaration under these conditions, given its converted output. */
+	diagnose(
+		prop: string,
+		value: string,
+		conditions: readonly string[],
+		converted: TargetStyle,
+	): BackendDeclarationIssue[];
+}
+
 export interface ObjectBackendOptions {
 	readonly name: string;
 	readonly capabilities?: BackendCapabilityContract;
 	readonly conditions?: Record<string, () => boolean>;
+	readonly states?: ObjectStatePolicy;
 	readonly unsupportedProperties?: ReadonlySet<string>;
 	readonly unsupportedPropertyLabel?: string;
 	readonly convert?: (prop: string, value: string) => Record<string, unknown>;
@@ -101,13 +123,19 @@ const snapshotStyleValue = (
 export function createObjectBackend(options: ObjectBackendOptions): ObjectBackend {
 	const convert = options.convert ?? ((prop: string, value: string) => ({ [prop]: value }));
 	const resolvers = options.conditions ?? {};
-	const conditionPaths = Object.fromEntries(Object.keys(resolvers).map((name) => [name, "&"]));
+	const states = options.states;
+	const stateNames = new Set(states?.names);
+	const conditionPaths = Object.fromEntries(
+		[...Object.keys(resolvers), ...stateNames].map((name) => [name, "&"]),
+	);
 	const splitKey = (key: string): { conditions: string[]; prop: string } => {
 		const parts = key.split("__");
 		const prop = cssPropertyFromKey(key, conditionPaths);
 		const propertyIndex = parts.lastIndexOf(prop);
 		return { conditions: parts.filter((_part, index) => index !== propertyIndex), prop };
 	};
+	const names = (conditions: readonly string[]) =>
+		conditions.map((condition) => condition.replace(/^_/, ""));
 	const registry = new Map<string, Map<string, TargetStyle>>();
 	const hashFn = createHashFn(false);
 
@@ -115,7 +143,8 @@ export function createObjectBackend(options: ObjectBackendOptions): ObjectBacken
 		const { conditions, prop } = splitKey(key);
 		const conditionIssues = conditions.flatMap((condition) => {
 			const name = condition.replace(/^_/, "");
-			return Object.hasOwn(resolvers, name) && typeof resolvers[name] === "function"
+			return (Object.hasOwn(resolvers, name) && typeof resolvers[name] === "function") ||
+				stateNames.has(name)
 				? []
 				: [
 						{
@@ -139,8 +168,8 @@ export function createObjectBackend(options: ObjectBackendOptions): ObjectBacken
 		if (conditionIssues.length > 0 || propertyIssues.length > 0)
 			return [...conditionIssues, ...propertyIssues];
 		try {
-			convert(prop, value);
-			return [];
+			const converted = convert(prop, value);
+			return states?.diagnose(prop, value, names(conditions), converted) ?? [];
 		} catch (error) {
 			return [
 				{
@@ -197,7 +226,10 @@ export function createObjectBackend(options: ObjectBackendOptions): ObjectBacken
 
 	const declare = (key: string, value: string): TargetStyle => {
 		check(key, value);
-		return convert(splitKey(key).prop, String(value));
+		const { conditions, prop } = splitKey(key);
+		const converted = convert(prop, String(value));
+		const slot = states?.key(names(conditions));
+		return slot === undefined ? converted : { [slot]: converted };
 	};
 
 	const resolve = (style: StyleObject): TargetStyle => {
@@ -207,8 +239,11 @@ export function createObjectBackend(options: ObjectBackendOptions): ObjectBacken
 			if (!isSafeCssValue(raw)) continue;
 			const { conditions, prop } = splitKey(key);
 			let applicable = true;
+			const slot = states?.key(names(conditions));
+			if (slot !== undefined) check(key, String(raw));
 			for (const condition of conditions) {
 				const name = condition.replace(/^_/, "");
+				if (stateNames.has(name)) continue;
 				const applies = Object.hasOwn(resolvers, name) ? resolvers[name] : undefined;
 				if (typeof applies !== "function") {
 					check(key, String(raw));
@@ -216,7 +251,10 @@ export function createObjectBackend(options: ObjectBackendOptions): ObjectBacken
 				}
 				if (!applies()) applicable = false;
 			}
-			if (applicable) Object.assign(out, convert(prop, String(raw)));
+			if (!applicable) continue;
+			const converted = convert(prop, String(raw));
+			if (slot === undefined) Object.assign(out, converted);
+			else out[slot] = { ...(out[slot] as TargetStyle | undefined), ...converted };
 		}
 		return register(out);
 	};

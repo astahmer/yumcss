@@ -11,7 +11,7 @@
  * - merge: later-wins across already-resolved target objects, registered.
  */
 import { describe, expect, test } from "vitest";
-import { createObjectBackend } from "../src/backends/object.ts";
+import { createObjectBackend, createObjectStates } from "../src/backends/object.ts";
 import { createObjectCx } from "../src/backends/object-surface.ts";
 import { createOpentuiBackend } from "../src/backends/opentui.ts";
 import { createRnBackend } from "../src/backends/react-native.ts";
@@ -38,6 +38,28 @@ describe("object backend", () => {
 			expect(() => backend.resolve({ color: { _unknown: "red" } })).toThrow(/_unknown/);
 		}
 	});
+	test("state slots nest a condition's declarations under a target key (target-neutral)", () => {
+		const backend = createObjectBackend({
+			name: "slots",
+			states: createObjectStates("slots", {
+				pressed: { key: "whilePressed", properties: new Set(["tint"]) },
+			}),
+			convert: (prop, value) => ({ [prop === "color" ? "tint" : prop]: value }),
+		});
+		expect(backend.resolve({ color: "red", _pressed: { color: "blue" } })).toEqual({
+			tint: "red",
+			whilePressed: { tint: "blue" },
+		});
+		// Property-first and condition-first spellings land in the same slot.
+		expect(backend.resolve({ color: { _pressed: "blue" } })).toEqual({
+			whilePressed: { tint: "blue" },
+		});
+		expect(backend.declare("_pressed__color", "blue")).toEqual({ whilePressed: { tint: "blue" } });
+		expect(() => backend.resolve({ _pressed: { width: "1px" } })).toThrow(
+			/property "width" cannot change under "_pressed" on this target; a state carries only tint/,
+		);
+	});
+
 	test("resolve lowers flat declarations through convert (default pass-through)", () => {
 		const backend = createObjectBackend({ name: "test" });
 		expect(backend.resolve({ color: "red" })).toEqual({ color: "red" });

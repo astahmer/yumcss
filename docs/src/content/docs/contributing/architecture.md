@@ -1041,6 +1041,13 @@ publication, representative lowering, and stable repeated declarations; a
 new backend can be substituted in a local registry without changing the
 design or runtime orchestration.
 
+Object backends share one engine (`backends/object-engine.ts`); a target
+declares its policy through `ObjectBackendOptions`: `convert` for values,
+`conditions` for resolver-decided conditions, and `states` for conditions the
+target expresses natively as a nested state object. The engine stays
+target-neutral; a fake state slot is substituted in
+`tests/backends-object.test.ts`.
+
 ## Real repository migration proof
 
 The Chakra UI docs corpus is a maintained acceptance fixture for the pivot
