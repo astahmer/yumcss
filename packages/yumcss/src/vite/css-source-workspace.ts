@@ -1,3 +1,4 @@
+import type { CssModuleImports } from "./css-module-imports.ts";
 import type { CssPreset } from "./css-extract.ts";
 import type { CssSourceService } from "./css-source-service.ts";
 import type { CssFileExtraction } from "./css-extraction-contracts.ts";
@@ -29,6 +30,7 @@ export interface CssSourceWorkspaceOptions {
 	readonly preset: CssPreset;
 	readonly sourceService: CssSourceService;
 	readonly sourceWorkspace?: SourceWorkspace;
+	readonly imports?: CssModuleImports;
 }
 
 class NodeCssSourceWorkspace implements CssSourceWorkspace {
@@ -62,7 +64,12 @@ class NodeCssSourceWorkspace implements CssSourceWorkspace {
 		if (document === undefined) throw new Error(`Unable to read CSS source: ${file}`);
 		const mtimeMs = document.mtimeMs ?? -1;
 		const cached = this.cache.get(file);
-		if (cached?.mtimeMs === mtimeMs && cached.source === document.source) return cached;
+		if (
+			cached?.mtimeMs === mtimeMs &&
+			cached.source === document.source &&
+			this.options.imports?.isFresh(file) !== false
+		)
+			return cached;
 		const extracted = this.options.sourceService.extractFile(
 			document.source,
 			file,
@@ -82,7 +89,11 @@ class NodeCssSourceWorkspace implements CssSourceWorkspace {
 			const document = this.sourceWorkspace.read([file])[0];
 			if (document === undefined) return false;
 			const entry = this.cache.get(file)!;
-			if (entry.mtimeMs !== (document.mtimeMs ?? -1) || entry.source !== document.source)
+			if (
+				entry.mtimeMs !== (document.mtimeMs ?? -1) ||
+				entry.source !== document.source ||
+				this.options.imports?.isFresh(file) === false
+			)
 				return false;
 		}
 		return true;
@@ -93,12 +104,13 @@ class NodeCssSourceWorkspace implements CssSourceWorkspace {
 	}
 
 	prune(files: ReadonlySet<string>): void {
-		for (const file of this.cache.keys()) if (!files.has(file)) this.cache.delete(file);
+		for (const file of this.cache.keys()) if (!files.has(file)) this.invalidate(file);
 	}
 
 	invalidate(file: string): void {
 		this.cache.delete(file);
 		this.sourceWorkspace.invalidate(file);
+		this.options.imports?.invalidate(file);
 	}
 }
 

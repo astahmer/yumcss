@@ -23,7 +23,7 @@ import { NodeKind, PropertyKindTag } from "../ast-node-kind.ts";
 import { cssVar } from "../lib/utils.ts";
 import { findReactStrictDomBindings, isReactStrictDomCreateCall } from "./css-react-strict-dom.ts";
 import { createFirstThatWorksEvaluator } from "./css-first-that-works.ts";
-import { createCssLiteralScopeResolver } from "./css-literal-scope.ts";
+import { createCssLiteralScopeResolver, type CssLiteralImports } from "./css-literal-scope.ts";
 import { findFirstThatWorksBindings } from "./css-source-scanner.ts";
 import {
 	analyzeCssInlineArguments,
@@ -159,12 +159,15 @@ export class DesignCssArtifactExtractor implements CssArtifactExtractor {
 	private readonly scanner: CssSourceScanner;
 	private readonly preset: CssPreset;
 	private readonly patterns: readonly CssPatternAdapter[];
+	private readonly imports: CssLiteralImports | undefined;
 
 	constructor(
 		scanner: CssSourceScanner,
 		preset: CssPreset,
 		patterns: readonly CssPatternAdapter[] = [],
+		imports?: CssLiteralImports,
 	) {
+		this.imports = imports;
 		this.scanner = scanner;
 		this.preset = preset;
 		this.patterns = patterns;
@@ -188,6 +191,7 @@ export class DesignCssArtifactExtractor implements CssArtifactExtractor {
 			parsed as OxcNode,
 			evaluateCall,
 			names,
+			this.imports?.(id, parsed),
 		);
 		for (const site of findStaticCssHelperCallSites(
 			parsed,

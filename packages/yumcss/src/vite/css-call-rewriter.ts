@@ -27,7 +27,7 @@ import {
 	findCssFactoryBindingsInProgram,
 	mayContainCssFactoryImport,
 } from "./css-factory-source.ts";
-import { createCssLiteralScopeResolver } from "./css-literal-scope.ts";
+import { createCssLiteralScopeResolver, type CssLiteralImports } from "./css-literal-scope.ts";
 import { findStaticCssHelperCallSites } from "./css-helper-call-sites.ts";
 import {
 	analyzeCssInlineArguments,
@@ -47,6 +47,8 @@ interface CallNode extends OxcNode {
 }
 
 export interface StaticCssCallRewriterOptions {
+	readonly imports?: CssLiteralImports;
+	readonly unresolved?: (start: number) => void;
 	readonly transformDynamicClassName?: boolean;
 	/** Namespace used by generated `css.vars()` carriers. */
 	readonly namespace?: string;
@@ -154,6 +156,7 @@ const addModuleDeclarationsAfterDirectives = (source: string, declarations: stri
 
 export class StaticCssCallRewriter implements CssCallRewriter {
 	private readonly preset: CssPreset;
+	private readonly options: StaticCssCallRewriterOptions;
 	private readonly className: ClassNameStrategy | undefined;
 	private readonly transformDynamicClassName: boolean;
 	private readonly namespace: string | undefined;
@@ -167,6 +170,7 @@ export class StaticCssCallRewriter implements CssCallRewriter {
 		options: StaticCssCallRewriterOptions = {},
 	) {
 		this.preset = preset;
+		this.options = options;
 		this.className = className;
 		this.transformDynamicClassName =
 			options.transformDynamicClassName === true &&
@@ -221,6 +225,7 @@ export class StaticCssCallRewriter implements CssCallRewriter {
 			toOxcNode(parsed),
 			evaluateCall,
 			names,
+			this.options.imports?.(id, toOxcNode(parsed)),
 		);
 		const firstThatWorksValueNames = findCssFallbackValueNames(
 			toOxcNode(parsed),
@@ -563,7 +568,18 @@ export class StaticCssCallRewriter implements CssCallRewriter {
 			// Only fold when every argument is provably literal; a partially
 			// literal multi-arg call must not silently drop dynamic arguments
 			// (those take the vars-carrier path above or stay on the runtime).
-			if (styles.length === 0 || styles.length !== call.arguments.length) return;
+			if (styles.length === 0 || styles.length !== call.arguments.length) {
+				if (
+					kind === "class" &&
+					call.arguments.some(
+						(arg) =>
+							(arg as OxcNode).type === NodeKind.Identifier &&
+							evaluateCssLiteral(arg as never) === undefined,
+					)
+				)
+					this.options.unresolved?.(call.start);
+				return;
+			}
 			try {
 				const compiled = kind === "class" ? engine.class(...styles) : engine(...styles);
 				edits.push({ start: call.start, end: call.end, text: JSON.stringify(compiled) });

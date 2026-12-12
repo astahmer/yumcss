@@ -132,12 +132,12 @@ function staticString(node: Expression): string | undefined {
 export function collectImportBindings(program: OxcNode): ImportBinding[] {
 	const bindings: ImportBinding[] = [];
 	for (const statement of (program as { body?: OxcNode[] }).body ?? []) {
-		if ((statement as { type?: string }).type !== NodeKind.ImportDeclaration) continue;
+		if (statement.type !== NodeKind.ImportDeclaration || statement.importKind === "type") continue;
 		const source = (statement as { source?: { value?: string } }).source?.value;
 		if (typeof source !== "string") continue;
 		for (const specifier of (statement as { specifiers?: Array<Record<string, unknown>> })
 			.specifiers ?? []) {
-			if (specifier.type === NodeKind.ImportDefaultSpecifier) continue;
+			if (specifier.type !== NodeKind.ImportSpecifier || specifier.importKind === "type") continue;
 			const local = (specifier.local as { name?: string } | undefined)?.name;
 			const imported = (specifier.imported as { name?: string } | undefined)?.name ?? local;
 			if (typeof local === "string" && typeof imported === "string") {

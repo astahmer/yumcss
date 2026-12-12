@@ -16,6 +16,10 @@ import {
 	type YumCSSLibArtifact,
 	type YumCSSLibRule,
 } from "./lib-artifact.ts";
+import { CssModuleImports } from "./css-module-imports.ts";
+import { CssSourceScannerService } from "./css-source-scanner.ts";
+import { DesignCssArtifactExtractor } from "./css-artifact-extractor.ts";
+import { YumCSSPatternAdapter } from "./css-pattern-adapter.ts";
 import { StaticCssCallRewriter } from "./css-call-rewriter.ts";
 import { createCssSourceService } from "./css-source-service.ts";
 import { createCssSourceWorkspace } from "./css-source-workspace.ts";
@@ -32,7 +36,11 @@ export interface CssExtractorCore {
 	closeBundle(sourceFiles?: Array<string>): void;
 	name: string;
 	/** Rewrite statically representable css() calls before bundling. */
-	transform(code: string, id: string): { code: string; map: null } | null;
+	transform(
+		code: string,
+		id: string,
+		warn?: (message: string) => void,
+	): { code: string; map: null } | null;
 	resolveId(source: string): string | null;
 	load(id: string): string | null;
 	/** Render a virtual stylesheet from the host bundler's reachable source files. */
@@ -183,8 +191,20 @@ export function createCssExtractorPluginCore(
 	const externalVars = externalArtifacts.flatMap((artifact) => artifact.rules.vars);
 	const externalTokens = externalArtifacts.flatMap((artifact) => artifact.tokens);
 	const externalWeb = mergeCssSections(...externalArtifacts.map((artifact) => artifact.web));
+	const scanner = new CssSourceScannerService(matchers);
+	const imports = new CssModuleImports(scanner);
+	const unresolved: number[] = [];
 	const sourceService = createCssSourceService({
+		scanner,
+		artifacts: new DesignCssArtifactExtractor(
+			scanner,
+			preset,
+			[new YumCSSPatternAdapter(scanner)],
+			imports.bindings(true),
+		),
 		rewriter: new StaticCssCallRewriter(preset, className, {
+			imports: imports.bindings(false),
+			unresolved: (start) => unresolved.push(start),
 			transformDynamicClassName: options.transformDynamicClassName === true,
 			namespace,
 			tokenVariableNames: options.tokenVariableNames,
@@ -209,6 +229,7 @@ export function createCssExtractorPluginCore(
 		preset,
 		sourceService,
 		sourceWorkspace,
+		imports,
 	});
 	type RenderCache<T> = { files: Array<string>; value: T };
 	let bodyCache: RenderCache<string> | undefined;
@@ -226,7 +247,11 @@ export function createCssExtractorPluginCore(
 	 */
 	const carriedVarKeys = new Map<string, readonly string[]>();
 
-	const transform = (code: string, id: string): { code: string; map: null } | null => {
+	const transform = (
+		code: string,
+		id: string,
+		warn?: (message: string) => void,
+	): { code: string; map: null } | null => {
 		// Webpack hosts can invoke a universal plugin for compiler-owned modules
 		// without a resource path. Those modules are outside the source graph and
 		// must pass through untouched rather than reaching the path filters below.
@@ -237,7 +262,13 @@ export function createCssExtractorPluginCore(
 		let extracted = code;
 		if (names.size === 0) carriedVarKeys.delete(id);
 		else {
+			unresolved.length = 0;
 			const result = sourceService.inline(code, id, names, preset, className);
+			for (const start of unresolved) {
+				warn?.(
+					`${id}:${code.slice(0, start).split("\n").length}: Cannot statically extract css.class argument. Use a literal object or an unmodified const from a relative import; runtime classes may lack CSS.`,
+				);
+			}
 			extracted = result.code;
 			if (result.varKeys.length > 0) carriedVarKeys.set(id, result.varKeys);
 			else carriedVarKeys.delete(id);

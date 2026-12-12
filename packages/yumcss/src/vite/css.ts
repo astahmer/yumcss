@@ -494,16 +494,26 @@ export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractVit
 			core = createCssExtractorPluginCore(activePreset, effectiveOptions, libraryArtifacts);
 			if (resolvedConfig !== undefined) core.configResolved(resolvedConfig);
 		},
-		transform(this: Pick<PluginContext, "resolve"> | null | undefined, code: string, id: string) {
+		transform(
+			this:
+				| (Pick<PluginContext, "resolve"> & { warn?: (message: string) => void })
+				| null
+				| undefined,
+			code: string,
+			id: string,
+		) {
+			const warn = this?.warn?.bind(this) ?? console.warn;
 			if (id.includes("node_modules")) return core.transform(code, id);
 			const kinds = findCssFactoryKinds(code, id);
 			const normalizedId = normalizeFilePath(id);
 			if (kinds.size === 0) compositionModules.delete(normalizedId);
 			else compositionModules.set(normalizedId, kinds);
 			if (typeof this?.resolve === "function" && !id.includes("node_modules")) {
-				return registerCompositionConsumers(this, code, id).then(() => core.transform(code, id));
+				return registerCompositionConsumers(this, code, id).then(() =>
+					core.transform(code, id, warn),
+				);
 			}
-			return core.transform(code, id);
+			return core.transform(code, id, warn);
 		},
 		configResolved(config: ResolvedConfig) {
 			resolvedConfig = config;

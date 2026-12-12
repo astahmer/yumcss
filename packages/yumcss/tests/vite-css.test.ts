@@ -864,6 +864,98 @@ test("yumcssExtractVite extracts progress-fill styles while keeping width dynami
 	}
 });
 
+test("yumcssExtractVite emits and folds imported and exported responsive constants", () => {
+	const source = [
+		'import { css } from "../design/css.ts"',
+		'import { imported } from "./other.ts"',
+		'export const exported = { phone: { minWidth: "138px" } } as const',
+		'const local = { phone: { minWidth: "139px" } } as const',
+		'export const names = [css.class(imported), css.class(exported), css.class(local), css.class({ phone: { minWidth: "141px" } })]',
+	].join("\n");
+	const dir = makeProject({
+		"src/other.ts": 'export const imported = { phone: { minWidth: "137px" } } as const',
+		"src/view.ts": source,
+	});
+	try {
+		const conditions = { ...examplePreset.conditions, phone: "@media (max-width: 767px)" };
+		const css = createCss({ ...examplePreset, conditions });
+		const runtime = createUnsafeCss({ conditions });
+		const plugin = yumcssExtractVite(css, { root: dir, include: [/\.ts$/] });
+		const sheet = loadGenerated(plugin);
+		const transform = plugin.transform as (code: string, id: string) => { code: string } | null;
+		const result = transform(source, join(dir, "src/view.ts"));
+		for (const minWidth of ["137px", "138px", "139px", "141px"]) {
+			expect(sheet).toContain(`min-width:${minWidth}`);
+			expect(result?.code).toContain(JSON.stringify(runtime.class({ phone: { minWidth } })));
+		}
+		expect(result?.code).not.toContain("css.class(");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("named exports and imported aliases refresh after the defining file changes", () => {
+	const source = [
+		'import { css } from "./css"',
+		'import { shared as row } from "./other"',
+		'const local = { minWidth: "155px" }',
+		"export { local }",
+		"export const names = [css.class(row), css.class(local)]",
+	].join("\n");
+	const other = 'const item = { minWidth: "156px" }; export { item as shared }';
+	const dir = makeProject({ "view.ts": source, "other.ts": other });
+	try {
+		const plugin = yumcssExtractVite(examplePreset, { root: dir });
+		const sheet = loadGenerated(plugin);
+		expect(sheet).toContain("min-width:155px");
+		expect(sheet).toContain("min-width:156px");
+		writeFileSync(join(dir, "other.ts"), other.replace("156", "157"));
+		const next = loadGenerated(plugin);
+		expect(next).toContain("min-width:157px");
+		expect(next).not.toContain("min-width:156px");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("unsafe constants stay at runtime with a Vite warning at each call", () => {
+	const source = [
+		'import { css } from "./css"',
+		'import { dynamic, changed, shared } from "./other"',
+		'export const local = { minWidth: "160px" }; mutate(local)',
+		'shared.minWidth = "161px"',
+		"css.class(local)",
+		"css.class(dynamic)",
+		"css.class(changed)",
+		"css.class(shared)",
+	].join("\n");
+	const dir = makeProject({
+		"view.ts": source,
+		"other.ts": [
+			"export const dynamic = compute()",
+			'export const changed = { minWidth: "162px" }; changed.minWidth = "163px"',
+			'export const shared = { minWidth: "164px" }',
+		].join("\n"),
+	});
+	try {
+		const plugin = yumcssExtractVite(examplePreset, { root: dir });
+		const warnings: string[] = [];
+		const transform = plugin.transform as (code: string, id: string) => { code: string } | null;
+		const result = transform.call(
+			{ warn: (message: string) => warnings.push(message) },
+			source,
+			join(dir, "view.ts"),
+		);
+		expect(result?.code).toContain("css.class(shared)");
+		expect(loadGenerated(plugin)).not.toContain("min-width:16");
+		expect(warnings).toHaveLength(4);
+		for (const line of [5, 6, 7, 8])
+			expect(warnings[line - 5]).toContain(`view.ts:${line}: Cannot statically extract css.class`);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 test("yumcssExtractVite folds responsive CSS calls with preset conditions", () => {
 	const dir = makeProject({
 		"src/app.ts": [

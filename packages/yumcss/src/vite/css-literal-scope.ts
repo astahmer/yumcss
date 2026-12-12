@@ -26,6 +26,11 @@ interface FunctionNode extends OxcNode {
 	readonly body?: OxcNode | null;
 }
 
+export type CssLiteralImports = (
+	id: string,
+	program: OxcNode,
+) => ReadonlyMap<string, () => unknown>;
+
 interface ModuleConstant {
 	readonly value: unknown;
 	readonly declStart: number;
@@ -50,12 +55,15 @@ class CssLiteralConstantScope implements ReadonlyMap<string, unknown> {
 	readonly #moduleConstants: ReadonlyMap<string, ModuleConstant>;
 	readonly #useStart: number;
 	readonly #unsafeObjects: ReadonlySet<string>;
+	readonly #imports: ReadonlyMap<string, () => unknown> | undefined;
 
 	constructor(
 		moduleConstants: ReadonlyMap<string, ModuleConstant>,
 		useStart: number,
 		unsafeObjects: ReadonlySet<string>,
+		imports?: ReadonlyMap<string, () => unknown>,
 	) {
+		this.#imports = imports;
 		this.#moduleConstants = moduleConstants;
 		this.#useStart = useStart;
 		this.#unsafeObjects = unsafeObjects;
@@ -84,9 +92,8 @@ class CssLiteralConstantScope implements ReadonlyMap<string, unknown> {
 			if (layer.bindings.has(name)) return undefined;
 		}
 		const constant = this.#moduleConstants.get(name);
-		return constant !== undefined && constant.declStart < this.#useStart
-			? constant.value
-			: undefined;
+		if (constant === undefined) return this.#imports?.get(name)?.();
+		return constant.declStart < this.#useStart ? constant.value : undefined;
 	}
 
 	has(name: string): boolean {
@@ -98,7 +105,8 @@ class CssLiteralConstantScope implements ReadonlyMap<string, unknown> {
 			if (layer.bindings.has(name)) return false;
 		}
 		const constant = this.#moduleConstants.get(name);
-		return constant !== undefined && constant.declStart < this.#useStart;
+		if (constant === undefined) return this.#imports?.get(name)?.() !== undefined;
+		return constant.declStart < this.#useStart;
 	}
 
 	get size(): number {
@@ -382,8 +390,9 @@ const collectUnsafeObjectBindings = (
 	styleNames: ReadonlySet<string>,
 	moduleConstants: ReadonlyMap<string, ModuleConstant>,
 	evaluateCall: LiteralCallEvaluator,
+	imports?: ReadonlyMap<string, () => unknown>,
 ): ReadonlySet<string> => {
-	const candidates = new Set<string>();
+	const candidates = new Set(imports?.keys());
 	const unsafe = new Set<string>();
 	const unwrapExpression = (node: OxcNode | null | undefined): OxcNode | undefined => {
 		let expression = node ?? undefined;
@@ -397,7 +406,7 @@ const collectUnsafeObjectBindings = (
 		}
 		return expression;
 	};
-	walkWithParent(program, (node, _parent, ancestors) => {
+	walkWithParent(program, (node) => {
 		if (node.type !== NodeKind.VariableDeclarator) return;
 		const variable = node as VariableDeclaratorNode;
 		const name =
@@ -413,8 +422,6 @@ const collectUnsafeObjectBindings = (
 			initializer?.type === NodeKind.MemberExpression
 		) {
 			candidates.add(name);
-			if (ancestors.some((ancestor) => ancestor.type === NodeKind.ExportNamedDeclaration))
-				unsafe.add(name);
 		}
 	});
 	const rootName = (node: OxcNode | null | undefined): string | undefined => {
@@ -501,6 +508,8 @@ const collectUnsafeObjectBindings = (
 		if (node.type !== NodeKind.Identifier || parent === undefined) return;
 		const name = (node as { name?: string }).name;
 		if (name === undefined || !candidates.has(name)) return;
+		if (parent.type === NodeKind.ExportSpecifier || parent.type === NodeKind.ImportSpecifier)
+			return;
 		if (
 			parent.type === NodeKind.VariableDeclarator &&
 			(parent as VariableDeclaratorNode).id === node
@@ -572,22 +581,39 @@ export type CssLiteralScopeResolver = (
 	ancestors: readonly OxcNode[],
 ) => CssLiteralConstantScope;
 
-export const createCssLiteralScopeResolver = (
+export const collectCssModuleConstants = (
 	program: OxcNode,
 	evaluateCall: LiteralCallEvaluator,
-	styleNames: ReadonlySet<string> = new Set(),
-): CssLiteralScopeResolver => {
+	styleNames: ReadonlySet<string>,
+	imports?: ReadonlyMap<string, () => unknown>,
+) => {
 	const moduleConstants = collectModuleConstants(program, evaluateCall);
 	const unsafeObjects = collectUnsafeObjectBindings(
 		program,
 		styleNames,
 		moduleConstants,
 		evaluateCall,
+		imports,
 	);
 	for (const name of unsafeObjects) moduleConstants.delete(name);
+	return { moduleConstants, unsafeObjects };
+};
+
+export const createCssLiteralScopeResolver = (
+	program: OxcNode,
+	evaluateCall: LiteralCallEvaluator,
+	styleNames: ReadonlySet<string> = new Set(),
+	imports?: ReadonlyMap<string, () => unknown>,
+): CssLiteralScopeResolver => {
+	const { moduleConstants, unsafeObjects } = collectCssModuleConstants(
+		program,
+		evaluateCall,
+		styleNames,
+		imports,
+	);
 	return (node, ancestors) => {
 		const useStart = nodeStart(node);
-		const scope = new CssLiteralConstantScope(moduleConstants, useStart, unsafeObjects);
+		const scope = new CssLiteralConstantScope(moduleConstants, useStart, unsafeObjects, imports);
 		for (const ancestor of ancestors) {
 			if (isFunction(ancestor)) {
 				scope.pushLayer(functionScopeBindings(ancestor as FunctionNode));
