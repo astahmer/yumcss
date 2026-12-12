@@ -329,6 +329,69 @@ new value shapes), and `examples/canvas-example/test/spacing.test.ts` (padX /
 padY / gapX / gapY in Yoga boxes, `z` in painted pixels, unitless and `em`
 text spacing on a real Skia host).
 
+## Step 5 follow-up — `createCss` and the paint props (2026-12-13)
+
+**`createCss` is the primary canvas API.** `yumcss/canvas` gains `createCss(options?)`,
+the same shape as `yumcss/react-strict-dom`'s: `css(...styles)` (falsy
+skipped, merged last-wins, then lowered), `css.create({ name: style | (...args)
+=> style })` and `css.raw(...)`. It takes plain CSS properties and lowers
+through the same canvas backend as `createDesignCss`, which stays exported
+(every object target has one) and remains the write-once path the showcase
+uses. Rationale: a canvas-only app has no reason to learn the design
+vocabulary; React Strict DOM set the precedent for a `css.create` surface on
+an object target. `CanvasCssFn` now names the `createCss` function and the
+design function is `CanvasDesignCssFn` (the subpath is unreleased, so no
+alias is kept).
+
+**Paint props.** effect-ui-canvas `cf37061` added shadows, outlines, per-corner
+radii, dashed/dotted lines, radial/conic gradients, text effects and Yoga
+passthroughs, each proven pixel-exact under incremental repaint by its
+oracle. The backend maps them instead of throwing:
+
+| IR (design key)                                                 | canvas                                                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `borderRadius` with 2–4 values (`corners`), corner longhands    | `borderRadius` tuple in CSS order, `border*Radius`                  |
+| `border` with `dashed`/`dotted` (`border.style`), `borderStyle` | `borderStyle`                                                       |
+| `outline`, `outlineWidth/Color/Style/Offset`                    | same; the shorthand needs a style, as CSS                           |
+| `boxShadow`, `textShadow` lists                                 | shadow objects (`inset` box shadows too), colour required           |
+| `background`/`backgroundImage` `radial-`/`conic-gradient()`     | `{ type: "radial" \| "conic", … }`; stops placed as CSS places them |
+| `textTransform` (`case`), `textDecorationLine` (`decoration`)   | `textTransform`, `textDecoration` (+ `textDecorationColor`)         |
+| `fontStyle`, `visibility`, `display: none`                      | same                                                                |
+| `aspectRatio`, `alignContent`, `boxSizing`, `direction`         | same                                                                |
+| `objectFit`, `objectPosition`                                   | `fit`, `objectPosition` `[x, y]`                                    |
+| under `_hover`/`_active`: `boxShadow`, `outlineColor`, radii    | `hover`/`active` (effect-ui-canvas `StatePaint` gained them)        |
+
+Still refused, loudly: `oblique`, `double`/`groove`/… lines, `outline: auto`,
+elliptical and `%` radii, `repeating-*` and elliptical-radius gradients, px
+colour stops, wavy/dashed/double decorations, decoration thickness and
+offset, overlines, `visibility: collapse`, `display` other than flex/none,
+`aspect-ratio: auto`, edge-offset positions, `currentColor` shadows, blur
+filters, transforms, grid, per-side border widths and styles.
+
+Trade-offs: `display: flex` now emits `display: "flex"` instead of nothing, so
+a later `flex` can undo a `none` when merged; every `stackX`/`stackY` style
+carries it. A solid border emits no `borderStyle` (so a state can carry the
+colour alone); `cx`-merging a solid border over an already lowered dashed one
+keeps the dashes. Corner longhands win over `borderRadius` whatever their
+order, like the other effect-ui-canvas precedences.
+
+Size: `yumcss/canvas` design lane (design css + cx, fixture preset) 37,107 →
+42,344 B min (+5,237, +14%) and 12,724 → 14,507 B gz (+1,783): the shorthand
+parsers (gradients, shadows, positions, lines). Budget 43,000 / 14,750. The new
+`createCss + cx` lane is 19,755 B min / 7,503 B gz (budget 20,100 / 7,650): no
+design resolver, so the primary path is less than half the design one.
+RN/OpenTUI are unchanged; web lanes keep their min size (a few gz bytes moved
+by one).
+
+Evidence: `tests/backends-canvas.test.ts` (each new mapping, each remaining
+refusal, the design keys, `createCss` merging/create/raw/states/rejections),
+`tests/backends-canvas-typings.tst.ts` (`createCss` and the new value types),
+the drift contract widened to `ImageStyle` and exact equality for every new
+prop, `examples/canvas-example/test/styles.test.ts` (each `createCss` style of
+the app equals its design twin, so screenshots are byte-identical) and
+`test/effects.test.ts` on a real Skia host (shadow pixels outside the box,
+dashed-border gaps, uppercase measured width, per-corner radius pixels).
+
 ## Revalidated host evidence — 2026-09-22
 
 The bounded non-web hosts were rerun after the later runtime/codegen changes:

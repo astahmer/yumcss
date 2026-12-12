@@ -58,35 +58,10 @@ export const Header = () => <View style={dss(header)} />;
   properties terminals can't do (fonts, for instance) are rejected loudly
   instead of being dropped.
 - **Canvas** ([effect-ui-canvas](https://github.com/neolectron/effect-ui-canvas))
-  has the same API too. Lengths are pixel numbers (`rem` × 16), and `_hover` /
-  `_active` become its native `hover` / `active` paint states, which take
-  paint only: a padding under `_hover` throws. Every other condition needs a
-  resolver, and a property the canvas has no prop for (shadows, blur, text
-  case, grid, …) throws. Line heights follow CSS: a unitless token such as
-  `1.5` multiplies the font size, and `px`/`rem` become `"Npx"`.
+  has the same `createDesignCss` API too, for a design system shared with other
+  targets; on its own, write plain CSS with `createCss` ([below](#canvas-effect-ui-canvas)).
 - Keep shared modules to what all your targets support. Typography is
   web/native/canvas only.
-
-## Canvas
-
-```ts
-import { Canvas } from "@neolectron/effect-ui-canvas";
-import { createDesignCss } from "yumcss/canvas";
-import { preset } from "./design-system/preset";
-
-const dss = createDesignCss(preset);
-const button = dss({
-	$frame: { fill: "$blue-500", corners: "md", pad: [8, 16] },
-	_hover: { $frame: { fill: "$blue-600" } },
-	_active: { $frame: { fill: "$blue-800" } },
-});
-
-// in a Canvas.component view:
-h.box.style(button).children(/* … */);
-```
-
-The result is typed as `CanvasStyle`, a structural mirror of
-effect-ui-canvas's style props, so `yumcss` does not depend on it.
 
 ## React Strict DOM
 
@@ -113,3 +88,59 @@ export const Card = (props: { selected: boolean }) => (
 
 In the `.native.tsx` file, create it with
 `createCss({ platform: ReactStrictDomPlatform.Native })`.
+
+## Canvas (effect-ui-canvas)
+
+`yumcss/canvas` exposes the same `createCss()` shape for
+[effect-ui-canvas](https://github.com/neolectron/effect-ui-canvas), an
+effect/ui host that paints to a 2D canvas: plain CSS properties in, `.style()`
+objects out.
+
+```ts
+import { Canvas } from "@neolectron/effect-ui-canvas";
+import { createCss, createCx } from "yumcss/canvas";
+
+const css = createCss();
+const cx = createCx();
+const styles = css.create({
+	card: {
+		backgroundColor: "white",
+		borderRadius: "8px",
+		padding: "1rem",
+		boxShadow: "0 4px 12px rgb(0 0 0 / 0.15)",
+	},
+	selected: { border: "2px dashed blue" },
+	button: {
+		backgroundColor: "#3b82f6",
+		padding: "8px 16px",
+		_hover: { backgroundColor: "#2563eb" },
+		_active: { backgroundColor: "#1e40af" },
+	},
+});
+
+// in a Canvas.component view:
+h.box.style(cx(styles.card, selected && styles.selected)).children(/* … */);
+```
+
+- Lengths are pixel numbers (`rem` × 16); `%` and `auto` stay where
+  effect-ui-canvas's lengths take them.
+- `_hover` / `_active` become its native `hover` / `active` paint states,
+  which take paint only (colours, radius, opacity, shadow, outline colour): a
+  padding under `_hover` throws. Every other condition needs a resolver
+  (`createCss({ conditions: { dark: () => isDark } })`).
+- Shorthands are parsed: `padding: "8px 16px"`, 1–4 `borderRadius` values,
+  `border` / `outline` with `solid`, `dashed` or `dotted`, `boxShadow` /
+  `textShadow` lists, and `linear-`, `radial-` and `conic-gradient()`.
+  `textTransform`, `textDecoration`, `fontStyle`, `visibility`,
+  `display: none`, `aspectRatio` and `objectPosition` map too.
+- What the canvas can't draw throws, naming the property: blur filters, grid,
+  `double` borders, elliptical radii, wavy underlines, `currentColor`
+  shadows…
+- Line heights follow CSS: a unitless `1.5` multiplies the font size, and
+  `px`/`rem` become `"Npx"`.
+
+`cx()` merges lowered styles, the last one winning. `css()` and
+`css.create()` return `CanvasStyle`, a structural mirror of
+effect-ui-canvas's style props, so `yumcss` does not depend on it.
+`createDesignCss(preset)` lowers the design vocabulary through the same
+backend.
