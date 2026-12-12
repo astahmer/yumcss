@@ -39,6 +39,7 @@ const entries = [
 	"yumcss/css/selector-scan",
 	"yumcss/react-native",
 	"yumcss/opentui",
+	"yumcss/canvas",
 	"yumcss/react-strict-dom",
 	"yumcss/stack",
 	"yumcss/stack/react",

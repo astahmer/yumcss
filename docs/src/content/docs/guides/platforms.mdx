@@ -1,6 +1,6 @@
 ---
 title: React Native, terminals & beyond
-description: Render the same design-vocabulary styles to React Native, OpenTUI terminal apps, and React Strict DOM.
+description: Render the same design-vocabulary styles to React Native, OpenTUI terminal apps, effect-ui-canvas, and React Strict DOM.
 sidebar:
   label: Other platforms
   order: 3
@@ -9,12 +9,13 @@ sidebar:
 YumCSS's style objects aren't tied to CSS. A **backend** turns the same
 design vocabulary into whatever the platform understands.
 
-| Import                        | Target                                                           | Output                                         |
-| ----------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
-| `yumcss/css`, `yumcss/design` | Web                                                              | Atomic class names and an extracted stylesheet |
-| `yumcss/react-native`         | React Native / react-native-web                                  | Stable style objects for `style` props         |
-| `yumcss/opentui`              | Terminal UIs ([OpenTUI](https://github.com/sst/opentui))         | Terminal style objects, lengths in cells       |
-| `yumcss/react-strict-dom`     | [React Strict DOM](https://github.com/facebook/react-strict-dom) | `css.create()` styles for web and native       |
+| Import                        | Target                                                             | Output                                         |
+| ----------------------------- | ------------------------------------------------------------------ | ---------------------------------------------- |
+| `yumcss/css`, `yumcss/design` | Web                                                                | Atomic class names and an extracted stylesheet |
+| `yumcss/react-native`         | React Native / react-native-web                                    | Stable style objects for `style` props         |
+| `yumcss/opentui`              | Terminal UIs ([OpenTUI](https://github.com/sst/opentui))           | Terminal style objects, lengths in cells       |
+| `yumcss/canvas`               | [effect-ui-canvas](https://github.com/neolectron/effect-ui-canvas) | `.style()` objects, lengths in pixels          |
+| `yumcss/react-strict-dom`     | [React Strict DOM](https://github.com/facebook/react-strict-dom)   | `css.create()` styles for web and native       |
 
 ## Write once, render everywhere
 
@@ -56,8 +57,35 @@ export const Header = () => <View style={dss(header)} />;
 - **OpenTUI** has the same API. Lengths are rounded to terminal cells, and
   properties terminals can't do (fonts, for instance) are rejected loudly
   instead of being dropped.
+- **Canvas** ([effect-ui-canvas](https://github.com/neolectron/effect-ui-canvas))
+  has the same API too. Lengths are pixel numbers (`rem` × 16), and `_hover` /
+  `_active` become its native `hover` / `active` paint states, which take
+  paint only: a padding under `_hover` throws. Every other condition needs a
+  resolver, and a property the canvas has no prop for (`zIndex`, per-side
+  padding, unitless line heights, …) throws.
 - Keep shared modules to what all your targets support. Typography is
-  web/native only.
+  web/native/canvas only.
+
+## Canvas
+
+```ts
+import { Canvas } from "@neolectron/effect-ui-canvas";
+import { createDesignCss } from "yumcss/canvas";
+import { preset } from "./design-system/preset";
+
+const dss = createDesignCss(preset);
+const button = dss({
+	$frame: { fill: "$blue-500", corners: "md", pad: [8, 16] },
+	_hover: { $frame: { fill: "$blue-600" } },
+	_active: { $frame: { fill: "$blue-800" } },
+});
+
+// in a Canvas.component view:
+h.box.style(button).children(/* … */);
+```
+
+The result is typed as `CanvasStyle`, a structural mirror of
+effect-ui-canvas's style props, so `yumcss` does not depend on it.
 
 ## React Strict DOM
 

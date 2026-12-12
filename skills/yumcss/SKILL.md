@@ -55,7 +55,7 @@ description: Work with YumCSS's typed styling APIs in this repository. Use when 
   `textColor`, `textAlign`) over array spellings when the intent is single-
   concern.
 - Non-web targets import different subpaths (`yumcss/react-native`,
-  `yumcss/opentui`); never mix targets in one module graph, and never fake
+  `yumcss/opentui`, `yumcss/canvas`); never mix targets in one module graph, and never fake
   `tw()` outside the web target.
 
 ## Standard flow

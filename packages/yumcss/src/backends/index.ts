@@ -34,6 +34,8 @@ export type {
 } from "./react-strict-dom.ts";
 export { createOpentuiBackend } from "./opentui.ts";
 export type { OpentuiBackendOptions } from "./opentui.ts";
+export { createCanvasBackend } from "./canvas.ts";
+export type { CanvasBackendOptions } from "./canvas.ts";
 export {
 	STYLE_BACKEND_SCHEMA,
 	STYLE_BACKEND_FACTORIES,

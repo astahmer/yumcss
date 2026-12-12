@@ -328,6 +328,12 @@
 			"import": "./dist/opentui.js",
 			"default": "./dist/opentui.js"
 		},
+		"./canvas": {
+			"yumcss": "./src/canvas.ts",
+			"types": "./dist/canvas.d.ts",
+			"import": "./dist/canvas.js",
+			"default": "./dist/canvas.js"
+		},
 		"./react-strict-dom": {
 			"yumcss": "./src/react-strict-dom.ts",
 			"types": "./dist/react-strict-dom.d.ts",

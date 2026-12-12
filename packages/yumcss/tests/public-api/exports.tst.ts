@@ -48,6 +48,7 @@ type PublicValueExports = {
 	"./react-native": keyof typeof import("yumcss/react-native");
 	"./types/typings": keyof typeof import("yumcss/types/typings");
 	"./opentui": keyof typeof import("yumcss/opentui");
+	"./canvas": keyof typeof import("yumcss/canvas");
 	"./react-strict-dom": keyof typeof import("yumcss/react-strict-dom");
 	"./backends": keyof typeof import("yumcss/backends");
 	"./source": keyof typeof import("yumcss/source");
@@ -286,6 +287,7 @@ type ExpectedPublicValueExports = {
 		| "createObjectCx"
 		| "createOpentuiBackend"
 		| typeof noValueExports;
+	"./canvas": "createCanvasBackend" | "createCx" | "createDesignCss" | typeof noValueExports;
 	"./react-strict-dom":
 		| "ReactStrictDomPlatform"
 		| "createCss"
@@ -301,6 +303,7 @@ type ExpectedPublicValueExports = {
 		| "STYLE_BACKEND_FACTORIES"
 		| "STYLE_BACKEND_SCHEMA"
 		| "StyleBackendId"
+		| "createCanvasBackend"
 		| "createCssBackend"
 		| "createDesignObjectCss"
 		| "createObjectBackend"
@@ -727,6 +730,15 @@ type PublicTypeExportWitness = {
 		import("yumcss/opentui").OpentuiStyle,
 		import("yumcss/opentui").TargetStyle,
 	];
+	"./canvas": readonly [
+		import("yumcss/canvas").CanvasBackendOptions,
+		import("yumcss/canvas").CanvasCssFn<never>,
+		import("yumcss/canvas").CanvasCxFn,
+		import("yumcss/canvas").CanvasLinearGradient,
+		import("yumcss/canvas").CanvasStatePaint,
+		import("yumcss/canvas").CanvasStyle,
+		import("yumcss/canvas").ObjectBackend,
+	];
 	"./react-strict-dom": readonly [
 		import("yumcss/react-strict-dom").ReactStrictDomBackend,
 		import("yumcss/react-strict-dom").ReactStrictDomBackendOptions,
@@ -750,6 +762,7 @@ type PublicTypeExportWitness = {
 		import("yumcss/backends").BackendFeature,
 		import("yumcss/backends").BackendLossiness,
 		import("yumcss/backends").BuiltinBackendId,
+		import("yumcss/backends").CanvasBackendOptions,
 		import("yumcss/backends").CssBackendOptions,
 		import("yumcss/backends").FlatStyleIR,
 		import("yumcss/backends").ObjectBackend,
@@ -1109,6 +1122,12 @@ test("public value exports: yumcss/types/typings", () => {
 test("public value exports: yumcss/opentui", () => {
 	expect<ObservedPublicValueExports["./opentui"]>().type.toBe<
 		ExpectedPublicValueExports["./opentui"]
+	>();
+});
+
+test("public value exports: yumcss/canvas", () => {
+	expect<ObservedPublicValueExports["./canvas"]>().type.toBe<
+		ExpectedPublicValueExports["./canvas"]
 	>();
 });
 

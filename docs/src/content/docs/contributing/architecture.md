@@ -1034,7 +1034,7 @@ generic runner exceptions. The route corpus consequently catches invalid
 bare-object output and proves reversibility for JSS, Aphrodite, Style9, StyleX,
 and React Native named-style routes.
 
-Backends follow the same rule. CSS, object, React Native, React Strict DOM, and OpenTUI are
+Backends follow the same rule. CSS, object, React Native, React Strict DOM, OpenTUI, and canvas are
 registered as `StyleBackendFactory` implementations and are exercised by the generic
 `StyleBackendContractSuite`. The suite checks construction, capability
 publication, representative lowering, and stable repeated declarations; a
@@ -1044,8 +1044,8 @@ design or runtime orchestration.
 Object backends share one engine (`backends/object-engine.ts`); a target
 declares its policy through `ObjectBackendOptions`: `convert` for values,
 `conditions` for resolver-decided conditions, and `states` for conditions the
-target expresses natively as a nested state object. The engine stays
-target-neutral; a fake state slot is substituted in
+target expresses natively as a nested paint object (canvas `hover` /
+`active`). The engine stays target-neutral; a fake state slot is substituted in
 `tests/backends-object.test.ts`.
 
 ## Real repository migration proof

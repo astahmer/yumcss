@@ -131,6 +131,18 @@
     "min": 24706,
     "gz": 9165
   },
+  "yumcss/react-native createDesignCss + cx": {
+    "min": 33655,
+    "gz": 11215
+  },
+  "yumcss/opentui createDesignCss + cx": {
+    "min": 34343,
+    "gz": 11459
+  },
+  "yumcss/canvas createDesignCss + cx": {
+    "min": 36193,
+    "gz": 12437
+  },
   "stylesheet generator (build-time only)": {
     "min": 31272,
     "gz": 11399

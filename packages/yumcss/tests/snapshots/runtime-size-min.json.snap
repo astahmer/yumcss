@@ -98,6 +98,15 @@
   "all (createUnsafeCss+tw+cx)": {
     "min": 24706
   },
+  "yumcss/react-native createDesignCss + cx": {
+    "min": 33655
+  },
+  "yumcss/opentui createDesignCss + cx": {
+    "min": 34343
+  },
+  "yumcss/canvas createDesignCss + cx": {
+    "min": 36193
+  },
   "stylesheet generator (build-time only)": {
     "min": 31272
   },

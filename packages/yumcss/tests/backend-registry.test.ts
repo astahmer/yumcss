@@ -15,10 +15,12 @@ describe("style backend registry", () => {
 			StyleBackendId.ReactNative,
 			StyleBackendId.ReactStrictDom,
 			StyleBackendId.OpenTui,
+			StyleBackendId.Canvas,
 		]);
 		expect(STYLE_BACKENDS.create(StyleBackendId.Css).name).toBe(StyleBackendId.Css);
 		expect(STYLE_BACKENDS.create(StyleBackendId.ReactNative).name).toBe(StyleBackendId.ReactNative);
 		expect(STYLE_BACKENDS.create(StyleBackendId.OpenTui).name).toBe(StyleBackendId.OpenTui);
+		expect(STYLE_BACKENDS.create(StyleBackendId.Canvas).name).toBe(StyleBackendId.Canvas);
 	});
 
 	test("allows a new target without changing callers", () => {
