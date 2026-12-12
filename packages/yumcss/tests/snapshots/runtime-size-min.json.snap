@@ -105,7 +105,10 @@
     "min": 34343
   },
   "yumcss/canvas createDesignCss + cx": {
-    "min": 37107
+    "min": 42344
+  },
+  "yumcss/canvas createCss + cx": {
+    "min": 19755
   },
   "stylesheet generator (build-time only)": {
     "min": 31272

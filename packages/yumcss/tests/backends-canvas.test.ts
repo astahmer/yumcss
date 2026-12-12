@@ -8,9 +8,10 @@
  * - shape policy: padding/margin become effect-ui-canvas `Spacing`
  *   (number | [v, h] | [t, r, b, l]), sides and logical pairs map 1:1
  *   (margins take `auto`), line heights follow CSS (unitless = multiple of
- *   the font size, px → `"Npx"`), radii are uniform, the border
- *   shorthand splits into borderWidth + borderColor, fills and gradients
- *   become `background`;
+ *   the font size, px → `"Npx"`), radii take 1–4 values and per-corner
+ *   longhands, the border and outline shorthands split into width, style and
+ *   colour, shadow lists become shadow objects, fills and linear, radial and
+ *   conic gradients become `background`;
  * - condition policy: `_hover` / `_active` lower to the native `hover` /
  *   `active` paint states (paint only, one state per declaration); `_dark`
  *   follows a resolver; anything else throws;
@@ -18,7 +19,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { createCanvasBackend } from "../src/backends/canvas.ts";
-import { createCx, createDesignCss } from "../src/canvas.ts";
+import { createCss, createCx, createDesignCss } from "../src/canvas.ts";
 import { examplePreset } from "@yumcss/example-preset";
 
 describe("canvas unit policy", () => {
@@ -101,13 +102,30 @@ describe("canvas shape policy", () => {
 		expect(() => backend.declare("_hover__zIndex", "2")).toThrow(/cannot change under "_hover"/);
 	});
 
-	test("radii are uniform pixels", () => {
+	test("radii take 1 to 4 pixel values in CSS order, and per-corner longhands", () => {
 		const backend = createCanvasBackend();
 		expect(backend.declare("borderRadius", "0.5rem")).toEqual({ borderRadius: 8 });
 		expect(backend.declare("borderRadius", "4px 4px")).toEqual({ borderRadius: 4 });
-		expect(() => backend.declare("borderRadius", "4px 8px")).toThrow(/canvas corners are uniform/);
+		expect(backend.declare("borderRadius", "4px 8px")).toEqual({ borderRadius: [4, 8] });
+		expect(backend.declare("borderRadius", "1px 2px 3px")).toEqual({ borderRadius: [1, 2, 3] });
+		expect(backend.declare("borderRadius", "1px 2px 3px 0")).toEqual({
+			borderRadius: [1, 2, 3, 0],
+		});
+		expect(backend.declare("borderTopLeftRadius", "6px")).toEqual({ borderTopLeftRadius: 6 });
+		expect(backend.declare("borderBottomRightRadius", "1rem")).toEqual({
+			borderBottomRightRadius: 16,
+		});
 		expect(() => backend.declare("borderRadius", "50%")).toThrow(/not a pixel radius/);
 		expect(() => backend.declare("borderRadius", "4px / 8px")).toThrow(/not a pixel radius/);
+		expect(() => backend.declare("borderTopLeftRadius", "4px 8px")).toThrow(
+			/not a pixel radius|is not a length/,
+		);
+		expect(() => backend.declare("borderRadius", "1px 2px 3px 4px 5px")).toThrow(/"borderRadius"/);
+		// A state may round its corners differently, all four at once.
+		expect(backend.declare("_hover__borderRadius", "0 8px")).toEqual({
+			hover: { borderRadius: [0, 8] },
+		});
+		expect(() => backend.declare("_hover__borderTopLeftRadius", "8px")).toThrow(/under "_hover"/);
 	});
 
 	test("the border shorthand splits into borderWidth + borderColor", () => {
@@ -121,8 +139,77 @@ describe("canvas shape policy", () => {
 			borderColor: "rgb(0, 0, 0)",
 		});
 		expect(backend.declare("border", "none")).toEqual({ borderWidth: 0 });
-		expect(() => backend.declare("border", "1px dashed red")).toThrow(/canvas borders are solid/);
+		expect(backend.declare("border", "1px dashed red")).toEqual({
+			borderWidth: 1,
+			borderStyle: "dashed",
+			borderColor: "red",
+		});
+		expect(backend.declare("border", "dotted 3px #000")).toEqual({
+			borderWidth: 3,
+			borderStyle: "dotted",
+			borderColor: "#000",
+		});
+		expect(backend.declare("borderStyle", "dashed")).toEqual({ borderStyle: "dashed" });
+		expect(() => backend.declare("border", "1px double red")).toThrow(/uses style "double"/);
+		expect(() => backend.declare("borderStyle", "groove")).toThrow(/"borderStyle" value "groove"/);
 		expect(() => backend.declare("border", "thin solid red")).toThrow(/keyword width/);
+		expect(() => backend.declare("_hover__border", "dashed red")).toThrow(/as "borderStyle"/);
+	});
+
+	test("outline shorthand and longhands; the shorthand needs a style, as in CSS", () => {
+		const backend = createCanvasBackend();
+		expect(backend.declare("outline", "2px dashed #3182ce")).toEqual({
+			outlineWidth: 2,
+			outlineStyle: "dashed",
+			outlineColor: "#3182ce",
+		});
+		expect(backend.declare("outline", "1px solid red")).toEqual({
+			outlineWidth: 1,
+			outlineColor: "red",
+		});
+		expect(backend.declare("outline", "none")).toEqual({ outlineWidth: 0 });
+		expect(backend.declare("outlineOffset", "-2px")).toEqual({ outlineOffset: -2 });
+		expect(backend.declare("outlineWidth", "0.125rem")).toEqual({ outlineWidth: 2 });
+		expect(backend.declare("outlineStyle", "dotted")).toEqual({ outlineStyle: "dotted" });
+		expect(backend.declare("_hover__outlineColor", "red")).toEqual({
+			hover: { outlineColor: "red" },
+		});
+		expect(() => backend.declare("outline", "2px red")).toThrow(/has no style/);
+		expect(() => backend.declare("outline", "auto")).toThrow(/uses style "auto"/);
+		expect(() => backend.declare("_hover__outlineWidth", "2px")).toThrow(/under "_hover"/);
+	});
+
+	test("box-shadow and text-shadow lists become shadow objects, the first on top", () => {
+		const backend = createCanvasBackend();
+		expect(
+			backend.declare("boxShadow", "0 4px 12px -2px rgb(0 0 0 / 0.3), inset 1px 1px #fff"),
+		).toEqual({
+			boxShadow: [
+				{ offsetX: 0, offsetY: 4, blur: 12, spread: -2, color: "rgb(0 0 0 / 0.3)" },
+				{ offsetX: 1, offsetY: 1, color: "#fff", inset: true },
+			],
+		});
+		expect(backend.declare("boxShadow", "red 0 0 0 2px")).toEqual({
+			boxShadow: [{ offsetX: 0, offsetY: 0, blur: 0, spread: 2, color: "red" }],
+		});
+		expect(backend.declare("boxShadow", "none")).toEqual({ boxShadow: [] });
+		expect(backend.declare("textShadow", "1px 1px 2px black, 0 0 1rem blue")).toEqual({
+			textShadow: [
+				{ offsetX: 1, offsetY: 1, blur: 2, color: "black" },
+				{ offsetX: 0, offsetY: 0, blur: 16, color: "blue" },
+			],
+		});
+		expect(backend.declare("_hover__boxShadow", "0 0 4px red")).toEqual({
+			hover: { boxShadow: [{ offsetX: 0, offsetY: 0, blur: 4, color: "red" }] },
+		});
+		expect(() => backend.declare("boxShadow", "0 0 2px")).toThrow(/has no colour/);
+		expect(() => backend.declare("boxShadow", "0 0 -2px red")).toThrow(/negative blur/);
+		expect(() => backend.declare("boxShadow", "2px red")).toThrow(/needs 2 to 4 lengths/);
+		expect(() => backend.declare("boxShadow", "0 0 1em red")).toThrow(/uses "em"/);
+		expect(() => backend.declare("textShadow", "1px 1px 2px 3px red")).toThrow(
+			/needs 2 to 3 lengths/,
+		);
+		expect(() => backend.declare("textShadow", "inset 1px 1px red")).toThrow(/"textShadow"/);
 	});
 
 	test("fills become background; linear gradients become { angle, stops }", () => {
@@ -163,11 +250,112 @@ describe("canvas shape policy", () => {
 		});
 	});
 
+	test("radial and conic gradients, and stops placed as CSS places them", () => {
+		const backend = createCanvasBackend();
+		expect(backend.declare("background", "radial-gradient(red, blue)")).toEqual({
+			background: {
+				type: "radial",
+				stops: [
+					[0, "red"],
+					[1, "blue"],
+				],
+			},
+		});
+		expect(backend.declare("background", "radial-gradient(red 10%, blue)")).toEqual({
+			background: {
+				type: "radial",
+				stops: [
+					[0.1, "red"],
+					[1, "blue"],
+				],
+			},
+		});
+		expect(
+			backend.declare(
+				"backgroundImage",
+				"radial-gradient(circle closest-side at top left, red, blue)",
+			),
+		).toEqual({
+			background: {
+				type: "radial",
+				shape: "circle",
+				size: "closest-side",
+				at: ["0%", "0%"],
+				stops: [
+					[0, "red"],
+					[1, "blue"],
+				],
+			},
+		});
+		expect(backend.declare("background", "radial-gradient(12px at 10px 25%, red, blue)")).toEqual({
+			background: {
+				type: "radial",
+				shape: "circle",
+				size: 12,
+				at: [10, "25%"],
+				stops: [
+					[0, "red"],
+					[1, "blue"],
+				],
+			},
+		});
+		expect(
+			backend.declare(
+				"background",
+				"conic-gradient(from 0.25turn at 50% 50%, red, blue 180deg, red)",
+			),
+		).toEqual({
+			background: {
+				type: "conic",
+				from: 90,
+				at: ["50%", "50%"],
+				stops: [
+					[0, "red"],
+					[0.5, "blue"],
+					[1, "red"],
+				],
+			},
+		});
+		expect(backend.declare("background", "conic-gradient(red, blue)")).toEqual({
+			background: {
+				type: "conic",
+				stops: [
+					[0, "red"],
+					[1, "blue"],
+				],
+			},
+		});
+		// Missing positions spread between their neighbours; none goes back before the one before it.
+		expect(
+			backend.declare("background", "linear-gradient(red 20%, blue, lime, black 80%, white 50%)"),
+		).toEqual({
+			background: {
+				angle: 180,
+				stops: [
+					[0.2, "red"],
+					[0.4, "blue"],
+					[0.6000000000000001, "lime"],
+					[0.8, "black"],
+					[0.8, "white"],
+				],
+			},
+		});
+	});
+
 	test("backgrounds canvas cannot paint throw", () => {
 		const backend = createCanvasBackend();
 		expect(() => backend.declare("background", "url(a.png)")).toThrow(/not a single color/);
-		expect(() => backend.declare("background", "radial-gradient(red, blue)")).toThrow(
-			/not a color or a linear-gradient/,
+		expect(() => backend.declare("background", "repeating-linear-gradient(red, blue)")).toThrow(
+			/not a color or a linear, radial or conic gradient/,
+		);
+		expect(() => backend.declare("background", "radial-gradient(10px 20px, red, blue)")).toThrow(
+			/ellipse radii/,
+		);
+		expect(() => backend.declare("background", "radial-gradient(50%, red, blue)")).toThrow(
+			/radial gradients take/,
+		);
+		expect(() => backend.declare("background", "linear-gradient(red 10px, blue)")).toThrow(
+			/a canvas stop is a color and one position/,
 		);
 		expect(() => backend.declare("background", "linear-gradient(to top right, red, blue)")).toThrow(
 			/aspect ratio/,
@@ -204,11 +392,55 @@ describe("canvas shape policy", () => {
 		expect(() => backend.declare("textAlign", "justify")).toThrow(/"textAlign" value "justify"/);
 	});
 
-	test("display: flex is the canvas box model; any other display throws", () => {
+	test("display: flex is the canvas box model and none takes the element out; others throw", () => {
 		const backend = createCanvasBackend();
-		expect(backend.declare("display", "flex")).toEqual({});
-		for (const value of ["grid", "none", "block"])
-			expect(() => backend.declare("display", value)).toThrow(/always flex containers/);
+		expect(backend.declare("display", "flex")).toEqual({ display: "flex" });
+		expect(backend.declare("display", "none")).toEqual({ display: "none" });
+		for (const value of ["grid", "block", "contents"])
+			expect(() => backend.declare("display", value)).toThrow(/is not flex or none/);
+	});
+
+	test("Yoga passthroughs, visibility, fonts and text effects map one to one", () => {
+		const backend = createCanvasBackend();
+		expect(backend.declare("aspectRatio", "16 / 9")).toEqual({ aspectRatio: 16 / 9 });
+		expect(backend.declare("aspectRatio", "1.5")).toEqual({ aspectRatio: 1.5 });
+		expect(backend.declare("alignContent", "space-between")).toEqual({
+			alignContent: "space-between",
+		});
+		expect(backend.declare("boxSizing", "content-box")).toEqual({ boxSizing: "content-box" });
+		expect(backend.declare("direction", "rtl")).toEqual({ direction: "rtl" });
+		expect(backend.declare("visibility", "hidden")).toEqual({ visibility: "hidden" });
+		expect(backend.declare("fontStyle", "italic")).toEqual({ fontStyle: "italic" });
+		expect(backend.declare("textTransform", "capitalize")).toEqual({ textTransform: "capitalize" });
+		expect(backend.declare("textDecorationLine", "line-through")).toEqual({
+			textDecoration: "line-through",
+		});
+		expect(backend.declare("textDecoration", "underline solid #f00")).toEqual({
+			textDecoration: "underline",
+			textDecorationColor: "#f00",
+		});
+		expect(backend.declare("textDecorationColor", "red")).toEqual({ textDecorationColor: "red" });
+		expect(backend.declare("textDecorationStyle", "solid")).toEqual({});
+		expect(backend.declare("objectFit", "cover")).toEqual({ fit: "cover" });
+		expect(backend.declare("objectPosition", "right top")).toEqual({
+			objectPosition: ["100%", "0%"],
+		});
+		expect(backend.declare("objectPosition", "top")).toEqual({ objectPosition: ["50%", "0%"] });
+		expect(backend.declare("objectPosition", "10px 25%")).toEqual({ objectPosition: [10, "25%"] });
+		for (const [prop, value, why] of [
+			["aspectRatio", "auto", /not a positive ratio/],
+			["alignContent", "baseline", /"alignContent" value "baseline"/],
+			["visibility", "collapse", /"visibility" value "collapse"/],
+			["fontStyle", "oblique", /"fontStyle" value "oblique"/],
+			["textTransform", "full-width", /"textTransform"/],
+			["textDecorationLine", "overline", /not one of none, underline, line-through/],
+			["textDecoration", "underline wavy", /uses "wavy"/],
+			["textDecoration", "underline line-through", /draws two lines/],
+			["textDecorationStyle", "dashed", /canvas decorations are solid/],
+			["objectFit", "scale-down", /"objectFit"/],
+			["objectPosition", "right 10px top 5px", /one- or two-value position/],
+		] as const)
+			expect(() => backend.declare(prop, value)).toThrow(why);
 	});
 
 	test("enumerated layout props accept exactly effect-ui-canvas's literals", () => {
@@ -225,13 +457,15 @@ describe("canvas refusal policy (allow-list)", () => {
 	test("properties without an effect-ui-canvas prop throw", () => {
 		const backend = createCanvasBackend();
 		for (const prop of [
-			"boxShadow",
 			"backdropFilter",
-			"textTransform",
-			"textDecorationLine",
+			"textDecorationThickness",
+			"textUnderlineOffset",
 			"borderTopWidth",
+			"borderTopStyle",
 			"cursor",
 			"gridTemplateColumns",
+			"filter",
+			"transform",
 		])
 			expect(() => backend.declare(prop, "1")).toThrow(
 				new RegExp(`"${prop}" has no effect-ui-canvas representation`),
@@ -240,8 +474,14 @@ describe("canvas refusal policy (allow-list)", () => {
 
 	test("diagnose reports the refusal without throwing", () => {
 		const backend = createCanvasBackend();
-		expect(backend.diagnose?.("boxShadow", "0 0 2px red")).toEqual([
-			expect.objectContaining({ property: "boxShadow", lossiness: "unsupported" }),
+		expect(backend.diagnose?.("backdropFilter", "blur(4px)")).toEqual([
+			expect.objectContaining({ property: "backdropFilter", lossiness: "unsupported" }),
+		]);
+		expect(backend.diagnose?.("boxShadow", "0 0 2px")).toEqual([
+			expect.objectContaining({
+				property: "boxShadow",
+				message: expect.stringMatching(/no colour/),
+			}),
 		]);
 		expect(backend.diagnose?.("color", "red")).toEqual([]);
 	});
@@ -345,6 +585,7 @@ describe("canvas surface", () => {
 			borderWidth: 1,
 			borderColor: "#e5e7eb",
 			width: "50%",
+			display: "flex",
 			flexDirection: "row",
 			justifyContent: "center",
 			alignItems: "center",
@@ -370,6 +611,7 @@ describe("canvas surface", () => {
 			paddingInline: 8,
 			paddingBlock: 4,
 			zIndex: 3,
+			display: "flex",
 			flexDirection: "row",
 			gap: 2,
 			columnGap: 6,
@@ -416,5 +658,140 @@ describe("canvas surface", () => {
 			hover: { background: "#e5e7eb", color: "#E53E3E" },
 		});
 		expect(cx(base, [patch])).toBe(merged);
+	});
+});
+
+describe("design vocabulary on the new canvas props", () => {
+	test("case, decoration, 2–4 corners and border styles lower instead of throwing", () => {
+		const dss = createDesignCss(examplePreset);
+		expect(dss({ $text: { case: "upper", decoration: "underline" } })).toEqual({
+			textTransform: "uppercase",
+			textDecoration: "underline",
+		});
+		expect(
+			dss({ $text: { case: "title", decoration: { type: "strikethrough", color: "$red-500" } } }),
+		).toEqual({
+			textTransform: "capitalize",
+			textDecoration: "line-through",
+			textDecorationColor: "#E53E3E",
+		});
+		expect(dss({ $frame: { corners: ["lg", 0] } })).toEqual({ borderRadius: [8, 0] });
+		expect(dss({ $frame: { corners: ["lg", "md", 0, "sm"] } })).toEqual({
+			borderRadius: [8, 6, 0, 2],
+		});
+		expect(
+			dss({ $frame: { border: { color: "$gray-200", width: "2px", style: "dashed" } } }),
+		).toEqual({
+			borderWidth: 2,
+			borderStyle: "dashed",
+			borderColor: "#e5e7eb",
+		});
+		// What canvas cannot draw still throws, loudly.
+		expect(() => dss({ $text: { decoration: { type: "underline", style: "wavy" } } })).toThrow(
+			/"textDecorationStyle" value "wavy"/,
+		);
+		expect(() => dss({ $text: { decoration: { type: "underline", thickness: "2px" } } })).toThrow(
+			/"textDecorationThickness" has no effect-ui-canvas representation/,
+		);
+		expect(() => dss({ $frame: { border: { color: "$gray-200", style: "double" } } })).toThrow(
+			/"double"/,
+		);
+		expect(() => dss({ $frame: { blurBg: "4px" } })).toThrow(/"backdropFilter"/);
+	});
+});
+
+describe("createCss: CSS properties in, canvas styles out", () => {
+	test("merges falsy-skipped styles last-wins, then lowers them", () => {
+		const css = createCss();
+		const muted = false as boolean;
+		expect(
+			css(
+				{ backgroundColor: "#3b82f6", padding: "8px 16px", color: "white" },
+				muted && { color: "gray" },
+				null,
+				undefined,
+				{ padding: "4px", borderRadius: "6px" },
+			),
+		).toEqual({ background: "#3b82f6", padding: 4, color: "white", borderRadius: 6 });
+	});
+
+	test("_hover / _active become the native paint states; shorthands are parsed", () => {
+		const css = createCss();
+		expect(
+			css({
+				backgroundColor: "#3b82f6",
+				border: "1px dashed #fff",
+				borderRadius: "6px 0",
+				boxShadow: "0 4px 12px rgb(0 0 0 / 0.3)",
+				outline: "2px dotted transparent",
+				outlineOffset: "2px",
+				_hover: { backgroundColor: "#2563eb", outlineColor: "#93c5fd" },
+				_active: { boxShadow: "none" },
+			}),
+		).toEqual({
+			background: "#3b82f6",
+			borderWidth: 1,
+			borderStyle: "dashed",
+			borderColor: "#fff",
+			borderRadius: [6, 0],
+			boxShadow: [{ offsetX: 0, offsetY: 4, blur: 12, color: "rgb(0 0 0 / 0.3)" }],
+			outlineWidth: 2,
+			outlineStyle: "dotted",
+			outlineColor: "transparent",
+			outlineOffset: 2,
+			hover: { background: "#2563eb", outlineColor: "#93c5fd" },
+			active: { boxShadow: [] },
+		});
+	});
+
+	test("create lowers named styles once and wraps style functions", () => {
+		const css = createCss();
+		const styles = css.create({
+			label: { fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.08em" },
+			bar: (percent: number) => ({ width: `${percent}%`, height: "8px" }),
+		});
+		expect(styles.label).toEqual({
+			fontSize: 12,
+			textTransform: "uppercase",
+			letterSpacing: "0.08em",
+		});
+		expect(styles.bar(40)).toEqual({ width: "40%", height: 8 });
+		// Same input, same frozen object: cheap for effect/ui to diff.
+		expect(styles.bar(40)).toBe(styles.bar(40));
+		expect(css({ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.08em" })).toBe(
+			styles.label,
+		);
+	});
+
+	test("raw returns the merged CSS before lowering", () => {
+		const css = createCss();
+		expect(css.raw({ padding: "8px 16px" }, false, { _hover: { color: "red" } })).toEqual({
+			padding: "8px 16px",
+			_hover: { color: "red" },
+		});
+	});
+
+	test("rejects what canvas cannot draw, at lowering time, with the property named", () => {
+		const css = createCss();
+		expect(() => css({ display: "grid" })).toThrow(/"display" value "grid"/);
+		expect(() => css({ boxShadow: "0 0 4px" })).toThrow(
+			/"boxShadow" value "0 0 4px" has no colour/,
+		);
+		expect(() => css({ _hover: { padding: "4px" } })).toThrow(/cannot change under "_hover"/);
+		expect(() => css({ _focus: { color: "red" } })).toThrow(/condition "_focus" is not supported/);
+		expect(() => css({ filter: "blur(2px)" })).toThrow(
+			/"filter" has no effect-ui-canvas representation/,
+		);
+		const styles = () => css.create({ bad: { width: "10vw" } });
+		expect(styles).toThrow(/uses "vw"/);
+	});
+
+	test("_dark follows a resolver, as on React Native", () => {
+		let dark = false;
+		const css = createCss({ conditions: { dark: () => dark } });
+		const style = { color: "#111", _dark: { color: "#eee" } };
+		expect(css(style)).toEqual({ color: "#111" });
+		dark = true;
+		expect(css(style)).toEqual({ color: "#eee" });
 	});
 });

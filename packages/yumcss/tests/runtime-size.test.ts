@@ -215,6 +215,7 @@ test("runtime entries stay stylex-sized", async () => {
 		"yumcss/react-native createDesignCss + cx": bundle("runtime-react-native.ts"),
 		"yumcss/opentui createDesignCss + cx": bundle("runtime-opentui.ts"),
 		"yumcss/canvas createDesignCss + cx": bundle("runtime-canvas.ts"),
+		"yumcss/canvas createCss + cx": bundle("runtime-canvas-css.ts"),
 		"stylesheet generator (build-time only)": bundle("size-stylesheet.ts"),
 		// The root barrel intentionally has no css export. This fixture keeps
 		// the CSS subpath isolated from the other root exports.

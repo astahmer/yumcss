@@ -10,7 +10,7 @@ import type { Style } from "@neolectron/effect-ui-canvas";
 type Assert<T extends true> = T;
 type Assignable<A, B> = [A] extends [B] ? true : false;
 type NoExtraKeys<A, B> = [Exclude<keyof A, keyof B>] extends [never] ? true : false;
-type Upstream = Style.BoxStyle & Style.TextStyle & Style.PathStyle;
+type Upstream = Style.BoxStyle & Style.TextStyle & Style.PathStyle & Style.ImageStyle;
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 
 export type StyleContract = [
@@ -18,6 +18,7 @@ export type StyleContract = [
 	Assert<Assignable<CanvasStyle, Style.BoxStyle>>,
 	Assert<Assignable<CanvasStyle, Style.TextStyle>>,
 	Assert<Assignable<CanvasStyle, Style.PathStyle>>,
+	Assert<Assignable<CanvasStyle, Style.ImageStyle>>,
 	// Every prop yumcss emits exists upstream (no dead props).
 	Assert<NoExtraKeys<CanvasStyle, Upstream>>,
 	// The hover/active paint mirrors effect-ui-canvas's StatePaint exactly.
@@ -31,4 +32,23 @@ export type StyleContract = [
 	Assert<Same<CanvasStyle["paddingBlock"], Style.BoxStyle["paddingBlock"]>>,
 	Assert<Same<CanvasStyle["rowGap"], Style.BoxStyle["rowGap"]>>,
 	Assert<Same<CanvasStyle["zIndex"], Style.BoxStyle["zIndex"]>>,
+	Assert<Same<CanvasStyle["background"], Style.BoxStyle["background"]>>,
+	Assert<Same<CanvasStyle["borderRadius"], Style.BoxStyle["borderRadius"]>>,
+	Assert<Same<CanvasStyle["borderTopLeftRadius"], Style.BoxStyle["borderTopLeftRadius"]>>,
+	Assert<Same<CanvasStyle["borderStyle"], Style.BoxStyle["borderStyle"]>>,
+	Assert<Same<CanvasStyle["boxShadow"], Style.BoxStyle["boxShadow"]>>,
+	Assert<Same<CanvasStyle["outlineStyle"], Style.BoxStyle["outlineStyle"]>>,
+	Assert<Same<CanvasStyle["outlineOffset"], Style.BoxStyle["outlineOffset"]>>,
+	Assert<Same<CanvasStyle["visibility"], Style.BoxStyle["visibility"]>>,
+	Assert<Same<CanvasStyle["display"], Style.BoxStyle["display"]>>,
+	Assert<Same<CanvasStyle["aspectRatio"], Style.BoxStyle["aspectRatio"]>>,
+	Assert<Same<CanvasStyle["alignContent"], Style.BoxStyle["alignContent"]>>,
+	Assert<Same<CanvasStyle["boxSizing"], Style.BoxStyle["boxSizing"]>>,
+	Assert<Same<CanvasStyle["direction"], Style.BoxStyle["direction"]>>,
+	Assert<Same<CanvasStyle["fontStyle"], Style.TextStyle["fontStyle"]>>,
+	Assert<Same<CanvasStyle["textTransform"], Style.TextStyle["textTransform"]>>,
+	Assert<Same<CanvasStyle["textDecoration"], Style.TextStyle["textDecoration"]>>,
+	Assert<Same<CanvasStyle["textShadow"], Style.TextStyle["textShadow"]>>,
+	Assert<Same<CanvasStyle["fit"], Style.ImageStyle["fit"]>>,
+	Assert<Same<CanvasStyle["objectPosition"], Style.ImageStyle["objectPosition"]>>,
 ];

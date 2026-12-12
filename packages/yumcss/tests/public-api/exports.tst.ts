@@ -287,7 +287,12 @@ type ExpectedPublicValueExports = {
 		| "createObjectCx"
 		| "createOpentuiBackend"
 		| typeof noValueExports;
-	"./canvas": "createCanvasBackend" | "createCx" | "createDesignCss" | typeof noValueExports;
+	"./canvas":
+		| "createCanvasBackend"
+		| "createCss"
+		| "createCx"
+		| "createDesignCss"
+		| typeof noValueExports;
 	"./react-strict-dom":
 		| "ReactStrictDomPlatform"
 		| "createCss"
@@ -732,11 +737,18 @@ type PublicTypeExportWitness = {
 	];
 	"./canvas": readonly [
 		import("yumcss/canvas").CanvasBackendOptions,
-		import("yumcss/canvas").CanvasCssFn<never>,
+		import("yumcss/canvas").CanvasBackground,
+		import("yumcss/canvas").CanvasBoxShadow,
+		import("yumcss/canvas").CanvasConicGradient,
+		import("yumcss/canvas").CanvasCssFn,
 		import("yumcss/canvas").CanvasCxFn,
+		import("yumcss/canvas").CanvasDesignCssFn<never>,
 		import("yumcss/canvas").CanvasLinearGradient,
+		import("yumcss/canvas").CanvasRadialGradient,
+		import("yumcss/canvas").CanvasRadius,
 		import("yumcss/canvas").CanvasStatePaint,
 		import("yumcss/canvas").CanvasStyle,
+		import("yumcss/canvas").CanvasTextShadow,
 		import("yumcss/canvas").ObjectBackend,
 	];
 	"./react-strict-dom": readonly [

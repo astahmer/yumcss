@@ -6,7 +6,14 @@
  * examples/canvas-example, which depends on effect-ui-canvas).
  */
 import { expect, test } from "tstyche";
-import { createCx, createDesignCss, type CanvasStyle } from "yumcss/canvas";
+import {
+	createCss,
+	createCx,
+	createDesignCss,
+	type CanvasBackground,
+	type CanvasBoxShadow,
+	type CanvasStyle,
+} from "yumcss/canvas";
 import { examplePreset } from "@yumcss/example-preset";
 
 const dss = createDesignCss(examplePreset);
@@ -50,9 +57,51 @@ test("the resolved artifact is a CanvasStyle with typed state paint", () => {
 	expect(style.marginInline).type.toBe<number | "auto" | undefined>();
 	expect(style.paddingBlock).type.toBe<number | undefined>();
 	expect(style.zIndex).type.toBe<number | undefined>();
-	expect(style.hover?.background).type.toBe<
-		string | import("yumcss/canvas").CanvasLinearGradient | undefined
+	expect(style.hover?.background).type.toBe<CanvasBackground | undefined>();
+	expect(style.boxShadow).type.toBe<ReadonlyArray<CanvasBoxShadow> | undefined>();
+	expect(style.borderRadius).type.toBe<
+		| number
+		| readonly [number, number]
+		| readonly [number, number, number]
+		| readonly [number, number, number, number]
+		| undefined
 	>();
+	expect(style.objectPosition).type.toBe<
+		readonly [number | `${number}%`, number | `${number}%`] | undefined
+	>();
+});
+
+test("design case, decoration, 2–4 corners and border styles are accepted", () => {
+	expect(dss).type.toBeCallableWith({
+		$frame: { corners: ["lg", 0, "md"], border: { color: "$gray-200", style: "dashed" } },
+		$text: { case: "upper", decoration: "underline" },
+	});
+});
+
+test("createCss takes CSS properties, states included, and returns a CanvasStyle", () => {
+	const css = createCss();
+	expect(css).type.toBeCallableWith(
+		{ backgroundColor: "#3b82f6", padding: "8px 16px", _hover: { backgroundColor: "#2563eb" } },
+		false,
+		null,
+		undefined,
+	);
+	expect(css({ color: "red" })).type.toBe<CanvasStyle>();
+	expect(css.raw({ color: "red" })).type.not.toBe<CanvasStyle>();
+	const styles = css.create({
+		card: { boxShadow: "0 4px 12px rgb(0 0 0 / 0.3)" },
+		bar: (percent: number) => ({ width: `${percent}%` }),
+	});
+	expect(styles.card).type.toBe<CanvasStyle>();
+	expect(styles.bar).type.toBe<(percent: number) => CanvasStyle>();
+	expect(styles.bar).type.not.toBeCallableWith("40");
+	expect(createCss({ conditions: { dark: () => true } })).type.toBeCallableWith({
+		_dark: { color: "#fff" },
+	});
+});
+
+test("createCss takes style objects, not strings", () => {
+	expect(createCss()).type.not.toBeCallableWith("red");
 });
 
 test("surface options accept condition resolvers", () => {

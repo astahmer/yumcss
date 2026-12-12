@@ -3,6 +3,10 @@
  * by effect-ui-canvas. Canvas keeps fill, padding and (like web/native) the
  * corner-radius extensions; `_dark` resolves when the app is made. Canvas text
  * does not inherit, so each label takes the shared `$text` module itself.
+ *
+ * This lane stays on `createDesignCss`: the showcase is the write-once story,
+ * one set of design objects (`shared-styles.ts`) for every target. A canvas-only
+ * app writes plain CSS with `createCss` instead (examples/canvas-example).
  */
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";

@@ -14,7 +14,7 @@ allowBuilds:
   # canvas-example pins effect-ui-canvas by commit. pnpm runs a git
   # dependency's `prepare` while packing it; upstream's only patches its own
   # dev TypeScript (effect-tsgo). Allowed for this exact commit only.
-  "@neolectron/effect-ui-canvas@https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/92960296e148939a0b6197f41eefd0792045ab41": true
+  "@neolectron/effect-ui-canvas@https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/cf37061f98d1f9a09417920a743787c503cba235": true
   msgpackr-extract: true
   sharp: true
   workerd: true

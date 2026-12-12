@@ -13,6 +13,6 @@ pnpm screenshot     # same, and rewrite screenshots/*.png
 pnpm typecheck      # includes test/style-contract.ts, the CanvasStyle ↔ effect-ui-canvas drift guard
 ```
 
-effect-ui-canvas is pinned by commit (`github:neolectron/effect-ui-canvas#9296029…`).
+effect-ui-canvas is pinned by commit (`github:neolectron/effect-ui-canvas#cf37061…`).
 It ships TypeScript sources, so tests run through vitest, which transforms it
 (Node does not strip types under `node_modules`).
