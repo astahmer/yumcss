@@ -24,6 +24,14 @@ test("unknown tokens are a type error", () => {
 	dss({ $frame: { fill: "$nope" } });
 });
 
+test("padX/padY, gapX/gapY, z and $text.spacing are accepted", () => {
+	expect(dss).type.toBeCallableWith({
+		$frame: { padX: "4px", padY: "2px", z: 1 },
+		$layout: { gapX: "4px", gapY: "2px" },
+		$text: { spacing: { line: "normal", letter: "wide" } },
+	});
+});
+
 test("_hover and _active nest modules", () => {
 	expect(dss).type.toBeCallableWith({
 		_hover: { $frame: { fill: "$gray-800" } },
@@ -37,6 +45,11 @@ test("the resolved artifact is a CanvasStyle with typed state paint", () => {
 	expect(style.padding).type.toBe<
 		number | readonly [number, number] | readonly [number, number, number, number] | undefined
 	>();
+	expect(style.lineHeight).type.toBe<number | `${number}px` | "normal" | undefined>();
+	expect(style.letterSpacing).type.toBe<number | `${number}em` | undefined>();
+	expect(style.marginInline).type.toBe<number | "auto" | undefined>();
+	expect(style.paddingBlock).type.toBe<number | undefined>();
+	expect(style.zIndex).type.toBe<number | undefined>();
 	expect(style.hover?.background).type.toBe<
 		string | import("yumcss/canvas").CanvasLinearGradient | undefined
 	>();

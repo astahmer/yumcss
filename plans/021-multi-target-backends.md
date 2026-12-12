@@ -272,10 +272,10 @@ carry only the routing hooks.
 
 **Trade-offs taken.**
 
-- `$text.spacing` (unitless line-height tokens), `padX`/`padY`
-  (`paddingInline`/`paddingBlock`), `gapX`/`gapY`, `z`, `blurBg`, letter
-  spacing, text case/decoration and grid have no canvas lowering and throw.
-  Shared modules must stay inside the canvas subset.
+- `blurBg`, text case/decoration, per-side border widths/radii and grid have
+  no canvas lowering and throw. Shared modules must stay inside the canvas
+  subset. (`$text.spacing`, `padX`/`padY`, `gapX`/`gapY` and `z` threw until
+  effect-ui-canvas 9296029 gained the props; see the follow-up below.)
 - `textOverflow: ellipsis` → `maxLines: 1`. Exact for `$text.truncate` (always
   with `nowrap`); for raw `css()` without `nowrap` it also caps wrapping text to
   one line, which CSS would not.
@@ -292,6 +292,42 @@ carry only the routing hooks.
 `tests/backends-canvas-typings.tst.ts`, `examples/canvas-example` (real Skia
 host: painted token colours, hover/active colours after `host.pointer`, PNG
 screenshots) and the showcase canvas lane.
+
+## Step 5 follow-up — spacing, stacking and text spacing (2026-12-12)
+
+effect-ui-canvas `9296029` added per-side and logical padding/margin (margins
+take `auto`), `rowGap`/`columnGap`, `zIndex`, `letterSpacing` (px or `em`) and
+CSS-faithful `lineHeight` (a number multiplies `fontSize`, pixels are
+`"Npx"`, `"normal"`). The canvas backend now maps every one of them 1:1:
+
+| IR (design key)                                       | canvas                                                   |
+| ----------------------------------------------------- | -------------------------------------------------------- |
+| `paddingInline`/`paddingBlock` (`padX`/`padY`), sides | same prop, pixels; a pair's differing values throw       |
+| `margin*` sides and pairs                             | same prop, pixels or `"auto"`                            |
+| `rowGap`/`columnGap` (`gapY`/`gapX`)                  | same prop, pixels                                        |
+| `zIndex` (`z`)                                        | integer; `auto` throws                                   |
+| `lineHeight` (`$text.spacing`)                        | unitless/`em`/`%` → multiple; px/rem → `"Npx"`; `normal` |
+| `letterSpacing` (`$text.spacing.letter`)              | px/rem → pixels; `em` → `"Nem"`; `normal` → 0            |
+
+Trade-offs: precedence is effect-ui-canvas's (a side over its pair over the
+shorthand, regardless of order), so a raw `css()` that puts a shorthand after
+a longhand lowers differently from the web; the design vocabulary always
+emits shorthand first, so its output matches. Canvas text does not inherit:
+`em` and multiples are of the element's own `fontSize`, which is exactly what
+CSS computes for the element itself, but a parent's `lineHeight` does not
+reach its children. `zIndex` orders siblings only (no stacking-context
+escape), and `auto` is refused rather than guessed as 0.
+
+Size: `yumcss/canvas` (design css + cx, fixture preset) 36,193 → 37,107 B min
+(+914) and 12,437 → 12,724 B gz (+287), budget raised to 37,700 / 12,950.
+The lowering is canvas-only, so RN, OpenTUI and the web lanes are unchanged.
+
+Evidence: `tests/backends-canvas.test.ts` (mappings and remaining refusals),
+`tests/backends-canvas-typings.tst.ts`, the widened drift contract in
+`examples/canvas-example/test/style-contract.ts` (exact type equality for the
+new value shapes), and `examples/canvas-example/test/spacing.test.ts` (padX /
+padY / gapX / gapY in Yoga boxes, `z` in painted pixels, unitless and `em`
+text spacing on a real Skia host).
 
 ## Revalidated host evidence — 2026-09-22
 

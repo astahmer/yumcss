@@ -6,7 +6,9 @@
  * - unit policy (automatic): px → pixel numbers 1:1, rem × 16, unitless →
  *   pixels; `%` / `auto` stay strings only on `Length` props;
  * - shape policy: padding/margin become effect-ui-canvas `Spacing`
- *   (number | [v, h] | [t, r, b, l]), radii are uniform, the border
+ *   (number | [v, h] | [t, r, b, l]), sides and logical pairs map 1:1
+ *   (margins take `auto`), line heights follow CSS (unitless = multiple of
+ *   the font size, px → `"Npx"`), radii are uniform, the border
  *   shorthand splits into borderWidth + borderColor, fills and gradients
  *   become `background`;
  * - condition policy: `_hover` / `_active` lower to the native `hover` /
@@ -69,12 +71,34 @@ describe("canvas shape policy", () => {
 		expect(() => backend.declare("margin", "auto")).toThrow(/"margin" value "auto"/);
 	});
 
-	test("per-side and logical spacing has no canvas prop", () => {
+	test("sides and logical pairs map one to one; margins take auto", () => {
 		const backend = createCanvasBackend();
-		for (const prop of ["paddingTop", "paddingInline", "paddingBlock", "marginLeft"])
-			expect(() => backend.declare(prop, "4px")).toThrow(
-				new RegExp(`"${prop}" has no effect-ui-canvas representation`),
-			);
+		for (const side of ["Top", "Right", "Bottom", "Left", "Inline", "Block"]) {
+			expect(backend.declare(`padding${side}`, "0.25rem")).toEqual({ [`padding${side}`]: 4 });
+			expect(backend.declare(`margin${side}`, "6px")).toEqual({ [`margin${side}`]: 6 });
+			expect(backend.declare(`margin${side}`, "auto")).toEqual({ [`margin${side}`]: "auto" });
+		}
+		// A pair of equal values is one value; differing start/end values are not.
+		expect(backend.declare("paddingInline", "4px 4px")).toEqual({ paddingInline: 4 });
+		expect(() => backend.declare("paddingInline", "4px 8px")).toThrow(/needs one value/);
+		expect(() => backend.declare("paddingTop", "auto")).toThrow(/"paddingTop" value "auto"/);
+		expect(() => backend.declare("marginLeft", "10%")).toThrow(/uses "%"/);
+	});
+
+	test("rowGap and columnGap are pixels", () => {
+		const backend = createCanvasBackend();
+		expect(backend.declare("rowGap", "0.5rem")).toEqual({ rowGap: 8 });
+		expect(backend.declare("columnGap", "3px")).toEqual({ columnGap: 3 });
+		expect(() => backend.declare("rowGap", "normal")).toThrow(/"rowGap" value "normal"/);
+	});
+
+	test("zIndex is an integer", () => {
+		const backend = createCanvasBackend();
+		expect(backend.declare("zIndex", "2")).toEqual({ zIndex: 2 });
+		expect(backend.declare("zIndex", "-1")).toEqual({ zIndex: -1 });
+		expect(() => backend.declare("zIndex", "auto")).toThrow(/not an integer/);
+		expect(() => backend.declare("zIndex", "1.5")).toThrow(/not an integer/);
+		expect(() => backend.declare("_hover__zIndex", "2")).toThrow(/cannot change under "_hover"/);
 	});
 
 	test("radii are uniform pixels", () => {
@@ -161,11 +185,22 @@ describe("canvas shape policy", () => {
 		expect(backend.declare("fontFamily", "ui-sans-serif, sans-serif")).toEqual({
 			fontFamily: "ui-sans-serif, sans-serif",
 		});
-		expect(backend.declare("lineHeight", "20px")).toEqual({ lineHeight: 20 });
+		expect(backend.declare("lineHeight", "20px")).toEqual({ lineHeight: "20px" });
+		expect(backend.declare("lineHeight", ".75rem")).toEqual({ lineHeight: "12px" });
+		expect(backend.declare("lineHeight", "1.5")).toEqual({ lineHeight: 1.5 });
+		expect(backend.declare("lineHeight", "1.25em")).toEqual({ lineHeight: 1.25 });
+		expect(backend.declare("lineHeight", "150%")).toEqual({ lineHeight: 1.5 });
+		expect(backend.declare("lineHeight", "normal")).toEqual({ lineHeight: "normal" });
+		expect(backend.declare("letterSpacing", "-0.025em")).toEqual({ letterSpacing: "-0.025em" });
+		expect(backend.declare("letterSpacing", "0.125rem")).toEqual({ letterSpacing: 2 });
+		expect(backend.declare("letterSpacing", "0")).toEqual({ letterSpacing: 0 });
+		expect(backend.declare("letterSpacing", "normal")).toEqual({ letterSpacing: 0 });
 		expect(backend.declare("textAlign", "center")).toEqual({ textAlign: "center" });
 		expect(backend.declare("whiteSpace", "pre-wrap")).toEqual({ whiteSpace: "pre-wrap" });
 		expect(backend.declare("textOverflow", "ellipsis")).toEqual({ maxLines: 1 });
-		expect(() => backend.declare("lineHeight", "1.5")).toThrow(/is a multiplier/);
+		expect(() => backend.declare("lineHeight", "2vh")).toThrow(/uses "vh"/);
+		expect(() => backend.declare("lineHeight", "-1")).toThrow(/"lineHeight" value "-1"/);
+		expect(() => backend.declare("letterSpacing", "10%")).toThrow(/uses "%"/);
 		expect(() => backend.declare("textAlign", "justify")).toThrow(/"textAlign" value "justify"/);
 	});
 
@@ -190,14 +225,11 @@ describe("canvas refusal policy (allow-list)", () => {
 	test("properties without an effect-ui-canvas prop throw", () => {
 		const backend = createCanvasBackend();
 		for (const prop of [
-			"zIndex",
 			"boxShadow",
 			"backdropFilter",
-			"letterSpacing",
 			"textTransform",
 			"textDecorationLine",
-			"rowGap",
-			"columnGap",
+			"borderTopWidth",
 			"cursor",
 			"gridTemplateColumns",
 		])
@@ -208,8 +240,8 @@ describe("canvas refusal policy (allow-list)", () => {
 
 	test("diagnose reports the refusal without throwing", () => {
 		const backend = createCanvasBackend();
-		expect(backend.diagnose?.("zIndex", "2")).toEqual([
-			expect.objectContaining({ property: "zIndex", lossiness: "unsupported" }),
+		expect(backend.diagnose?.("boxShadow", "0 0 2px red")).toEqual([
+			expect.objectContaining({ property: "boxShadow", lossiness: "unsupported" }),
 		]);
 		expect(backend.diagnose?.("color", "red")).toEqual([]);
 	});
@@ -322,6 +354,35 @@ describe("canvas surface", () => {
 			overflow: "hidden",
 			whiteSpace: "nowrap",
 			maxLines: 1,
+		});
+	});
+
+	test("padX/padY, gapX/gapY, z and $text.spacing tokens lower to canvas props", () => {
+		const dss = createDesignCss(examplePreset);
+		expect(
+			dss({
+				$frame: { pad: "2px", padX: "8px", padY: "4px", z: 3 },
+				$layout: { flow: "stackX", gap: "2px", gapX: "6px", gapY: "10px" },
+				$text: { size: "base", spacing: { line: "normal", letter: "wide" } },
+			}),
+		).toEqual({
+			padding: 2,
+			paddingInline: 8,
+			paddingBlock: 4,
+			zIndex: 3,
+			flexDirection: "row",
+			gap: 2,
+			columnGap: 6,
+			rowGap: 10,
+			fontSize: 16,
+			lineHeight: 1.5,
+			letterSpacing: "0.025em",
+		});
+		// Unitless line-height tokens stay multiples of the font size; a raw length becomes pixels.
+		expect(dss({ $text: { spacing: "tight" } })).toEqual({ lineHeight: 1.25 });
+		expect(dss({ $text: { spacing: "20px" } })).toEqual({ lineHeight: "20px" });
+		expect(dss({ $text: { spacing: { letter: "tighter" } } })).toEqual({
+			letterSpacing: "-0.05em",
 		});
 	});
 

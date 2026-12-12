@@ -13,7 +13,7 @@
 	},
 	"dependencies": {
 		"@napi-rs/canvas": "1.2.1",
-		"@neolectron/effect-ui-canvas": "github:neolectron/effect-ui-canvas#6bf86e483fd39d3e18b34a1936484fba808c0b79",
+		"@neolectron/effect-ui-canvas": "github:neolectron/effect-ui-canvas#92960296e148939a0b6197f41eefd0792045ab41",
 		"@opentui/core": "0.5.10",
 		"@opentui/react": "0.5.10",
 		"@yumcss/example-preset": "workspace:*",

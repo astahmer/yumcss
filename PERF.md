@@ -278,15 +278,18 @@ Lower is smaller. Sizes are decimal KB (1 KB = 1,000 bytes); exact byte values r
 |   26 | createCss(defaultPreset)                          | preset-bound default      |         27.67 |      9.87 |
 |   27 | createCss(fixturePreset)                          | preset-bound full catalog |         30.98 |     10.92 |
 |   28 | createCss(shadcnPreset)                           | preset-bound shadcn       |         33.19 |     11.19 |
-|   29 | stylesheet generator (build-time only)            | build-time only           |         31.27 |     11.40 |
-|   30 | createCss(fixturePreset) + tw()                   | preset-bound full catalog |         35.22 |     12.30 |
-|   31 | createDesignCss(fixturePreset), fallback          | runtime                   |         39.09 |     13.34 |
-|   32 | createCss(fixturePreset) + cx()                   | preset-bound full catalog |         38.48 |     13.77 |
-|   33 | createCss(pandaPreset)                            | preset-bound panda        |         48.00 |     13.98 |
-|   34 | createCss(tailwindPreset)                         | preset-bound tailwind     |         43.88 |     14.37 |
-|   35 | createCss(chakraPreset)                           | preset-bound chakra       |         54.74 |     15.02 |
-|   36 | createCss(fixturePreset) + tw() + cx()            | preset-bound full catalog |         42.72 |     15.08 |
-|   37 | createRuntimeCss(preset), live sheet              | live sheet                |         43.41 |     15.83 |
+|   29 | yumcss/react-native createDesignCss + cx          | runtime                   |         33.66 |     11.22 |
+|   30 | stylesheet generator (build-time only)            | build-time only           |         31.27 |     11.40 |
+|   31 | yumcss/opentui createDesignCss + cx               | runtime                   |         34.34 |     11.46 |
+|   32 | createCss(fixturePreset) + tw()                   | preset-bound full catalog |         35.22 |     12.30 |
+|   33 | yumcss/canvas createDesignCss + cx                | runtime                   |         37.11 |     12.72 |
+|   34 | createDesignCss(fixturePreset), fallback          | runtime                   |         39.09 |     13.34 |
+|   35 | createCss(fixturePreset) + cx()                   | preset-bound full catalog |         38.48 |     13.77 |
+|   36 | createCss(pandaPreset)                            | preset-bound panda        |         48.00 |     13.98 |
+|   37 | createCss(tailwindPreset)                         | preset-bound tailwind     |         43.88 |     14.37 |
+|   38 | createCss(chakraPreset)                           | preset-bound chakra       |         54.74 |     15.02 |
+|   39 | createCss(fixturePreset) + tw() + cx()            | preset-bound full catalog |         42.72 |     15.08 |
+|   40 | createRuntimeCss(preset), live sheet              | live sheet                |         43.41 |     15.83 |
 
 ## Generated Tailwind metadata size
 

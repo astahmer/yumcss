@@ -23,7 +23,8 @@
  * paint only (background, borderColor, borderRadius, opacity, color, fill,
  * stroke). `_dark` & co. follow a resolver like on React Native
  * (`{ conditions: { dark: () => isDark } }`); any other condition, and any
- * property effect-ui-canvas has no prop for, throws.
+ * property effect-ui-canvas has no prop for, throws. Line heights follow CSS:
+ * a unitless token is a multiple of the font size, px/rem become `"Npx"`.
  */
 import type { DesignPreset, DesignStyleObject } from "./design/types.ts";
 import type { StyleObject } from "./types/typings.ts";
@@ -32,6 +33,7 @@ import { createCanvasBackend, type CanvasBackendOptions } from "./backends/canva
 
 type CanvasLength = number | "auto" | `${number}%`;
 type CanvasSpacing = number | readonly [number, number] | readonly [number, number, number, number];
+type CanvasMarginSide = number | "auto";
 type CanvasAlign = "auto" | "flex-start" | "center" | "flex-end" | "stretch" | "baseline";
 
 /** effect-ui-canvas `LinearGradient`: CSS angle in degrees, stops at 0..1. */
@@ -70,8 +72,22 @@ export interface CanvasStyle extends CanvasStatePaint {
 	readonly flexShrink?: number;
 	readonly flexBasis?: CanvasLength;
 	readonly gap?: number;
+	readonly rowGap?: number;
+	readonly columnGap?: number;
 	readonly padding?: CanvasSpacing;
+	readonly paddingTop?: number;
+	readonly paddingRight?: number;
+	readonly paddingBottom?: number;
+	readonly paddingLeft?: number;
+	readonly paddingInline?: number;
+	readonly paddingBlock?: number;
 	readonly margin?: CanvasSpacing;
+	readonly marginTop?: CanvasMarginSide;
+	readonly marginRight?: CanvasMarginSide;
+	readonly marginBottom?: CanvasMarginSide;
+	readonly marginLeft?: CanvasMarginSide;
+	readonly marginInline?: CanvasMarginSide;
+	readonly marginBlock?: CanvasMarginSide;
 	readonly alignItems?: CanvasAlign;
 	readonly alignSelf?: CanvasAlign;
 	readonly justifyContent?:
@@ -88,12 +104,17 @@ export interface CanvasStyle extends CanvasStatePaint {
 	readonly left?: number;
 	readonly overflow?: "visible" | "hidden" | "scroll";
 	readonly borderWidth?: number;
+	/** Paint and hit order among siblings. */
+	readonly zIndex?: number;
 	readonly hover?: CanvasStatePaint;
 	readonly active?: CanvasStatePaint;
 	readonly fontSize?: number;
 	readonly fontWeight?: number | "normal" | "bold";
 	readonly fontFamily?: string;
-	readonly lineHeight?: number;
+	/** CSS `line-height`: a multiple of `fontSize`, `"Npx"`, or `"normal"`. */
+	readonly lineHeight?: number | `${number}px` | "normal";
+	/** Pixels, or `"Nem"` of the element's own `fontSize`. */
+	readonly letterSpacing?: number | `${number}em`;
 	readonly textAlign?: "left" | "center" | "right";
 	readonly whiteSpace?: "normal" | "nowrap" | "pre-wrap";
 	readonly maxLines?: number;

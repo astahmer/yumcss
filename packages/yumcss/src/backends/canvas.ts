@@ -18,7 +18,9 @@ import { STYLE_BACKEND_SCHEMA, type BackendCapabilityContract } from "./types.ts
  *
  * Unit policy (automatic, like React Native): canvas lengths are CSS pixels,
  * so `px` → number 1:1, `rem` × 16, unitless → pixels; `%` and `auto` stay
- * strings only where effect-ui-canvas's `Length` accepts them.
+ * strings only where effect-ui-canvas's `Length` accepts them. Two follow CSS
+ * instead: a unitless `lineHeight` multiplies the font size (px/rem become
+ * `"Npx"`), and an `em` `letterSpacing` stays a fraction of it.
  */
 
 const ENUMS: Readonly<Record<string, ReadonlySet<string>>> = {
@@ -64,10 +66,26 @@ const PIXELS = new Set([
 	"bottom",
 	"left",
 	"gap",
+	"rowGap",
+	"columnGap",
+	"paddingTop",
+	"paddingRight",
+	"paddingBottom",
+	"paddingLeft",
+	"paddingInline",
+	"paddingBlock",
 	"borderWidth",
 	"fontSize",
-	"lineHeight",
 	"strokeWidth",
+]);
+/** A margin side or logical pair: pixels or `"auto"` (effect-ui-canvas `MarginSide`). */
+const MARGIN_SIDES = new Set([
+	"marginTop",
+	"marginRight",
+	"marginBottom",
+	"marginLeft",
+	"marginInline",
+	"marginBlock",
 ]);
 const NUMBERS = new Set(["flexGrow", "flexShrink", "opacity"]);
 const COLORS = new Set(["color", "borderColor", "backgroundColor", "fill", "stroke"]);
@@ -117,6 +135,48 @@ const toPixels = (prop: string, part: string): number => {
 		part,
 		unit === undefined ? "is not a length" : `uses "${unit}", which canvas pixels cannot express`,
 	);
+};
+
+/**
+ * `line-height` as effect-ui-canvas takes it, CSS-faithful: a unitless number
+ * multiplies the font size; `em` and `%` are the same multiple (the element's
+ * own font size: canvas text does not inherit); px/rem become a `"Npx"` string.
+ */
+const toLineHeight = (value: string): number | string => {
+	if (value === "normal") return value;
+	const match = CSS_NUMERIC_WITH_UNIT.exec(value) ?? CSS_LENGTH.exec(value);
+	const unit = match?.[2]?.toLowerCase();
+	const amount = Number(match?.[1]);
+	if (match === null || amount < 0) return refuse("lineHeight", value);
+	if (unit === undefined) return amount;
+	if (unit === "em") return amount;
+	if (unit === "%") return amount / 100;
+	return `${toPixels("lineHeight", value)}px`;
+};
+
+/** `letter-spacing`: px/rem → pixels, `em` stays a fraction of the font size, `normal` is 0. */
+const toLetterSpacing = (value: string): number | string => {
+	if (value === "normal") return 0;
+	const match = CSS_NUMERIC_WITH_UNIT.exec(value);
+	if (match?.[2]?.toLowerCase() === "em") return `${Number(match[1])}em`;
+	return toPixels("letterSpacing", value);
+};
+
+/** `z-index`: an integer; `auto` has no canvas meaning (every canvas element stacks its own children). */
+const toZIndex = (value: string): number => {
+	if (!/^[+-]?\d+$/.test(value))
+		return refuse("zIndex", value, "is not an integer; canvas zIndex orders siblings by integers");
+	return Number(value);
+};
+
+/** One side or a logical pair: one value (a CSS pair's two differing values cannot be one canvas prop). */
+const toSide = (prop: string, value: string, auto: boolean): number | string => {
+	const parts = splitCssValue(value);
+	if (parts.length === 2 && parts[0] === parts[1]) return toSide(prop, parts[0]!, auto);
+	if (parts.length !== 1)
+		return refuse(prop, value, "needs one value: canvas pads both sides of an axis alike");
+	if (auto && value === "auto") return value;
+	return toPixels(prop, value);
 };
 
 const toLength = (prop: string, value: string): number | string => {
@@ -262,12 +322,12 @@ const convert = (prop: string, value: string): Record<string, unknown> => {
 		if (/^\d+$/.test(value)) return { fontWeight: Number(value) };
 		return refuse(prop, value);
 	}
-	if (prop === "lineHeight" && CSS_LENGTH.exec(value)?.[2] === undefined)
-		return refuse(
-			prop,
-			value,
-			"is a multiplier; canvas line heights are pixels (use a px/rem token)",
-		);
+	if (prop === "lineHeight") return { lineHeight: toLineHeight(value) };
+	if (prop === "letterSpacing") return { letterSpacing: toLetterSpacing(value) };
+	if (prop === "zIndex") return { zIndex: toZIndex(value) };
+	if (MARGIN_SIDES.has(prop)) return { [prop]: toSide(prop, value, true) };
+	if (prop === "paddingInline" || prop === "paddingBlock")
+		return { [prop]: toSide(prop, value, false) };
 	if (ENUMS[prop] !== undefined) {
 		if (!ENUMS[prop]!.has(value)) return refuse(prop, value);
 		return { [target]: value };

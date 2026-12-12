@@ -565,8 +565,8 @@ importers:
         specifier: 1.2.1
         version: 1.2.1
       '@neolectron/effect-ui-canvas':
-        specifier: github:neolectron/effect-ui-canvas#6bf86e483fd39d3e18b34a1936484fba808c0b79
-        version: https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/6bf86e483fd39d3e18b34a1936484fba808c0b79(@napi-rs/canvas@1.2.1)(effect@4.2.0)
+        specifier: github:neolectron/effect-ui-canvas#92960296e148939a0b6197f41eefd0792045ab41
+        version: https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/92960296e148939a0b6197f41eefd0792045ab41(@napi-rs/canvas@1.2.1)(effect@4.2.0)
       '@yumcss/example-preset':
         specifier: workspace:*
         version: link:../yumcss-example-preset
@@ -750,8 +750,8 @@ importers:
         specifier: 1.2.1
         version: 1.2.1
       '@neolectron/effect-ui-canvas':
-        specifier: github:neolectron/effect-ui-canvas#6bf86e483fd39d3e18b34a1936484fba808c0b79
-        version: https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/6bf86e483fd39d3e18b34a1936484fba808c0b79(@napi-rs/canvas@1.2.1)(effect@4.2.0)
+        specifier: github:neolectron/effect-ui-canvas#92960296e148939a0b6197f41eefd0792045ab41
+        version: https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/92960296e148939a0b6197f41eefd0792045ab41(@napi-rs/canvas@1.2.1)(effect@4.2.0)
       '@opentui/core':
         specifier: 0.5.10
         version: 0.5.10(typescript@7.0.2)(web-tree-sitter@0.25.10)
@@ -2941,8 +2941,8 @@ packages:
       '@emnapi/core': ^1.7.1 || ^2.0.0-alpha.4
       '@emnapi/runtime': ^1.7.1 || ^2.0.0-alpha.4
 
-  '@neolectron/effect-ui-canvas@https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/6bf86e483fd39d3e18b34a1936484fba808c0b79':
-    resolution: {gitHosted: true, integrity: sha512-KYutbI0EKiCc9ts8I4Uj03vDp+i4g7XJZguW1NqCUDaGHzgvd34Z0lH2LhThdcSVpY8488iybwkBCLv1sNn6OQ==, tarball: https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/6bf86e483fd39d3e18b34a1936484fba808c0b79}
+  '@neolectron/effect-ui-canvas@https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/92960296e148939a0b6197f41eefd0792045ab41':
+    resolution: {gitHosted: true, integrity: sha512-JY/BUWB//LuZbQXtIqkvQO2inkcL8Z4L/q0TidrT2PuOlqYtvwo9eWNqaMq5h5MxFWoiyCkzmwu5f2r2SdYH3w==, tarball: https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/92960296e148939a0b6197f41eefd0792045ab41}
     version: 0.1.0
     engines: {node: '>=24'}
     peerDependencies:
@@ -13595,7 +13595,7 @@ snapshots:
       '@emnapi/runtime': 2.0.0-alpha.3
       '@tybys/wasm-util': 0.10.3
 
-  '@neolectron/effect-ui-canvas@https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/6bf86e483fd39d3e18b34a1936484fba808c0b79(@napi-rs/canvas@1.2.1)(effect@4.2.0)':
+  '@neolectron/effect-ui-canvas@https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/92960296e148939a0b6197f41eefd0792045ab41(@napi-rs/canvas@1.2.1)(effect@4.2.0)':
     dependencies:
       '@chenglou/pretext': 1.0.0
       effect: 4.2.0

@@ -61,8 +61,9 @@ export const Header = () => <View style={dss(header)} />;
   has the same API too. Lengths are pixel numbers (`rem` × 16), and `_hover` /
   `_active` become its native `hover` / `active` paint states, which take
   paint only: a padding under `_hover` throws. Every other condition needs a
-  resolver, and a property the canvas has no prop for (`zIndex`, per-side
-  padding, unitless line heights, …) throws.
+  resolver, and a property the canvas has no prop for (shadows, blur, text
+  case, grid, …) throws. Line heights follow CSS: a unitless token such as
+  `1.5` multiplies the font size, and `px`/`rem` become `"Npx"`.
 - Keep shared modules to what all your targets support. Typography is
   web/native/canvas only.
 
