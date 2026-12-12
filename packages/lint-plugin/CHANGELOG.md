@@ -1,5 +1,12 @@
 # @yumcss/lint-plugin
 
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [[`71363e4`](https://github.com/astahmer/yumcss/commit/71363e4c81b0285679beb9084e24825c8187bdc9)]:
+  - yumcss@0.1.4
+
 ## 0.1.3
 
 ### Patch Changes

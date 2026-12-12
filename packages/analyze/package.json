@@ -1,6 +1,6 @@
 {
 	"name": "@yumcss/analyze",
-	"version": "0.1.3",
+	"version": "0.1.4",
 	"description": "Build-time CSS usage, provenance, coverage, and budget analysis for YumCSS projects.",
 	"keywords": [
 		"analysis",

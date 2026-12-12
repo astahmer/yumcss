@@ -1,5 +1,11 @@
 # yumcss
 
+## 0.1.4
+
+### Patch Changes
+
+- [`71363e4`](https://github.com/astahmer/yumcss/commit/71363e4c81b0285679beb9084e24825c8187bdc9) Thanks [@astahmer](https://github.com/astahmer)! - Fold `css.class()` / `css()` calls whose style constant is nested inside another constant written with `as const` or `satisfies`. A shape such as `const press = { phone: touchTarget, touch: touchTarget } as const` used in a multi-argument `css.class(base, press, sizeMd, …)` keeps its classes at build time again, instead of shipping the `css()` runtime and warning `Cannot statically extract css.class argument` at every call site.
+
 ## 0.1.3
 
 ### Patch Changes
