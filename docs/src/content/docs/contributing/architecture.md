@@ -1164,8 +1164,9 @@ framework behavior stays owned by its host adapter.
 
 The remaining deferred work has concrete boundaries:
 
-- Canvas and build-time Metro stay deferred until a real consumer needs them.
-  See `plans/021-multi-target-backends.md`.
+- Build-time Metro stays deferred until a real consumer needs it. Canvas
+  shipped as `yumcss/canvas`, with effect-ui-canvas as its consumer. See
+  `plans/021-multi-target-backends.md`.
 - Pagination for very large Migration Preview catalogs and a write-mode
   removal command remain deferred; token governance stays report-first.
 - New installed-route claims need evidence from their owning adapter and

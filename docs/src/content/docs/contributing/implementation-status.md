@@ -100,8 +100,9 @@ arbitrary framework-specific runtime behavior can be made lossless.
 
 These are not missing pieces of the pivot boundary:
 
-- Canvas and a build-time Metro compiler remain deferred until a concrete
-  consumer justifies their semantics.
+- A build-time Metro compiler remains deferred until a concrete consumer
+  justifies its semantics. Canvas is no longer deferred: `yumcss/canvas`
+  lowers to effect-ui-canvas styles.
 - Authored CSS remains the web escape hatch for global behavior that should be
   owned by the platform rather than synthesized by a TypeScript API.
 - Framework-native AST transforms stay host-owned. YumCSS exposes contracts
