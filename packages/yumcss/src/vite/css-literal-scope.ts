@@ -262,12 +262,31 @@ const collectVarBindings = (root: OxcNode, names: Set<string>): void => {
 	}
 };
 
+const initializerReferences = (node: OxcNode, known: ReadonlySet<string>): Set<string> => {
+	const needed = new Set<string>();
+	walkWithParent(node, (candidate, parent) => {
+		if (candidate.type !== NodeKind.Identifier) return;
+		const name = (candidate as { name?: string }).name;
+		if (name === undefined || !known.has(name)) return;
+		if (
+			parent?.type === NodeKind.Property &&
+			(parent as { key?: OxcNode; computed?: boolean; shorthand?: boolean }).key === candidate &&
+			(parent as { computed?: boolean; shorthand?: boolean }).computed !== true &&
+			(parent as { shorthand?: boolean }).shorthand !== true
+		)
+			return;
+		needed.add(name);
+	});
+	return needed;
+};
+
 const collectModuleConstants = (
 	program: OxcNode,
 	evaluateCall: LiteralCallEvaluator,
-): Map<string, ModuleConstant> => {
+): { constants: Map<string, ModuleConstant>; initializers: Map<string, OxcNode> } => {
 	const values = new Map<string, unknown>();
 	const constants = new Map<string, ModuleConstant>();
+	const initializers = new Map<string, OxcNode>();
 	for (const declaration of blockScopeData(program).declarations) {
 		if (declaration.kind !== VariableDeclarationKindTag.Const) continue;
 		for (const variable of declaration.declarations ?? []) {
@@ -279,11 +298,12 @@ const collectModuleConstants = (
 			if (name === undefined || binding.init === undefined || binding.init === null) continue;
 			const value = evalLiteral(binding.init as never, values, evaluateCall);
 			if (value === undefined) continue;
+			initializers.set(name, binding.init as OxcNode);
 			values.set(name, value);
 			constants.set(name, { value, declStart: nodeStart(variable) });
 		}
 	}
-	return constants;
+	return { constants, initializers };
 };
 
 const applyVariableScope = (
@@ -388,12 +408,74 @@ export const bindingIsShadowedInAncestors = (
 const collectUnsafeObjectBindings = (
 	program: OxcNode,
 	styleNames: ReadonlySet<string>,
-	moduleConstants: ReadonlyMap<string, ModuleConstant>,
-	evaluateCall: LiteralCallEvaluator,
 	imports?: ReadonlyMap<string, () => unknown>,
 ): ReadonlySet<string> => {
 	const candidates = new Set(imports?.keys());
 	const unsafe = new Set<string>();
+	const aliases = new Map<string, Set<string>>();
+	const markUnsafe = (name: string): void => {
+		if (unsafe.has(name)) return;
+		unsafe.add(name);
+		for (const alias of aliases.get(name) ?? []) markUnsafe(alias);
+	};
+	// `const alias = C` / `const alias = C.phone` shares C's values, so a write
+	// through the alias must still disable folding of C. Track both directions:
+	// a mutation of either binding invalidates the pair.
+	const linkAlias = (alias: string, origin: string): void => {
+		candidates.add(alias);
+		for (const [from, to] of [
+			[origin, alias],
+			[alias, origin],
+		] as const) {
+			const linked = aliases.get(from) ?? new Set<string>();
+			linked.add(to);
+			aliases.set(from, linked);
+		}
+		// A write seen before this link still makes the other side unsafe.
+		if (unsafe.has(origin)) markUnsafe(alias);
+	};
+	const aliasTarget = (parent: OxcNode, reference: OxcNode): string | undefined => {
+		if (parent.type !== NodeKind.VariableDeclarator) return undefined;
+		const declarator = parent as VariableDeclaratorNode;
+		if (declarator.init !== reference || declarator.id?.type !== NodeKind.Identifier)
+			return undefined;
+		return (declarator.id as { name?: string }).name;
+	};
+	// A spread, an array element and a nested value store the object or one of
+	// its members in another literal. A declarator that binds that literal
+	// aliases the constant; any other destination hands it to code that can
+	// mutate it.
+	const storedAlias = (
+		referenceParent: OxcNode,
+		ancestors: readonly OxcNode[],
+		parentIndex: number,
+	): string | undefined => {
+		let child: OxcNode = referenceParent;
+		let index = parentIndex;
+		while (true) {
+			const outer = ancestors[index];
+			index -= 1;
+			if (outer === undefined) return undefined;
+			if (outer.type === NodeKind.VariableDeclarator) {
+				const declarator = outer as VariableDeclaratorNode;
+				const id = declarator.id;
+				return declarator.init === child && id?.type === NodeKind.Identifier
+					? (id as { name?: string }).name
+					: undefined;
+			}
+			if (outer.type === NodeKind.CallExpression) return undefined;
+			if (
+				outer.type === NodeKind.Property ||
+				outer.type === NodeKind.SpreadElement ||
+				outer.type === NodeKind.ObjectExpression ||
+				outer.type === NodeKind.ArrayExpression
+			) {
+				child = outer;
+				continue;
+			}
+			return undefined;
+		}
+	};
 	const unwrapExpression = (node: OxcNode | null | undefined): OxcNode | undefined => {
 		let expression = node ?? undefined;
 		while (
@@ -430,24 +512,6 @@ const collectUnsafeObjectBindings = (
 			root = unwrapExpression((root as { object?: OxcNode }).object);
 		}
 		return root?.type === NodeKind.Identifier ? (root as { name?: string }).name : undefined;
-	};
-	const isKnownPrimitiveMemberRead = (
-		reference: OxcNode,
-		name: string,
-		ancestors: readonly OxcNode[],
-	): boolean => {
-		if (
-			reference.type !== NodeKind.MemberExpression ||
-			bindingIsShadowedInAncestors(name, ancestors)
-		)
-			return false;
-		const useStart = nodeStart(reference);
-		const constants = new Map<string, unknown>();
-		for (const [constantName, constant] of moduleConstants) {
-			if (constant.declStart < useStart) constants.set(constantName, constant.value);
-		}
-		const value = evalLiteral(reference as never, constants, evaluateCall);
-		return value !== undefined && (value === null || typeof value !== "object");
 	};
 	const assignmentTargets = (node: OxcNode | null | undefined, targets: Set<string>): void => {
 		node = unwrapExpression(node);
@@ -487,14 +551,14 @@ const collectUnsafeObjectBindings = (
 		if (node.type === NodeKind.AssignmentExpression) {
 			const targets = new Set<string>();
 			assignmentTargets((node as { left?: OxcNode }).left, targets);
-			for (const name of targets) if (candidates.has(name)) unsafe.add(name);
+			for (const name of targets) if (candidates.has(name)) markUnsafe(name);
 		}
 		if (node.type === NodeKind.ForInStatement || node.type === NodeKind.ForOfStatement) {
 			const left = (node as { left?: OxcNode }).left;
 			if (left?.type !== NodeKind.VariableDeclaration) {
 				const targets = new Set<string>();
 				assignmentTargets(left, targets);
-				for (const name of targets) if (candidates.has(name)) unsafe.add(name);
+				for (const name of targets) if (candidates.has(name)) markUnsafe(name);
 			}
 		}
 		if (
@@ -503,11 +567,13 @@ const collectUnsafeObjectBindings = (
 				(node as { operator?: string }).operator === "delete")
 		) {
 			const name = rootName((node as { argument?: OxcNode }).argument);
-			if (name !== undefined && candidates.has(name)) unsafe.add(name);
+			if (name !== undefined && candidates.has(name)) markUnsafe(name);
 		}
 		if (node.type !== NodeKind.Identifier || parent === undefined) return;
 		const name = (node as { name?: string }).name;
 		if (name === undefined || !candidates.has(name)) return;
+		// A shadowed binding is another variable, so its uses prove nothing.
+		if (bindingIsShadowedInAncestors(name, ancestors)) return;
 		if (parent.type === NodeKind.ExportSpecifier || parent.type === NodeKind.ImportSpecifier)
 			return;
 		if (
@@ -534,6 +600,7 @@ const collectUnsafeObjectBindings = (
 			if (next === undefined) return;
 			referenceParent = next;
 		}
+		// `obj[C]` reads C as a key; the object receives nothing.
 		if (referenceParent.type === NodeKind.MemberExpression) return;
 		if (referenceParent.type === NodeKind.CallExpression) {
 			const callee = (referenceParent as { callee?: OxcNode }).callee;
@@ -545,7 +612,8 @@ const collectUnsafeObjectBindings = (
 				!bindingIsShadowedInAncestors(carrier, ancestors)
 			)
 				return;
-			unsafe.add(name);
+			// Callee or argument: unknown code can mutate what it receives.
+			markUnsafe(name);
 			return;
 		}
 		const enclosingCall = [...ancestors]
@@ -558,20 +626,29 @@ const collectUnsafeObjectBindings = (
 			!bindingIsShadowedInAncestors(enclosingCarrier, ancestors)
 		)
 			return;
-		const isStoredPropertyValue =
-			referenceParent.type === NodeKind.Property &&
-			(referenceParent as { value?: OxcNode }).value === reference;
-		const isStoredArrayElement =
-			referenceParent.type === NodeKind.ArrayExpression &&
-			((referenceParent as { elements?: readonly (OxcNode | null)[] }).elements ?? []).includes(
-				reference,
-			);
-		if (
-			(isStoredPropertyValue || isStoredArrayElement) &&
-			isKnownPrimitiveMemberRead(reference, name, ancestors)
-		)
+		// Read-only uses hand the value nowhere writable; where they do hand it
+		// to another binding or a call, the escape decides.
+		const stored =
+			referenceParent.type === NodeKind.SpreadElement ||
+			referenceParent.type === NodeKind.ArrayExpression ||
+			(referenceParent.type === NodeKind.Property &&
+				(referenceParent as { value?: OxcNode }).value === reference);
+		if (stored) {
+			const alias = storedAlias(referenceParent, ancestors, ancestorIndex);
+			if (alias === undefined) {
+				markUnsafe(name);
+				return;
+			}
+			linkAlias(alias, name);
 			return;
-		unsafe.add(name);
+		}
+		const alias = aliasTarget(referenceParent, reference);
+		if (alias !== undefined) {
+			linkAlias(alias, name);
+			return;
+		}
+		if (reference !== node) return;
+		markUnsafe(name);
 	});
 	return unsafe;
 };
@@ -587,14 +664,33 @@ export const collectCssModuleConstants = (
 	styleNames: ReadonlySet<string>,
 	imports?: ReadonlyMap<string, () => unknown>,
 ) => {
-	const moduleConstants = collectModuleConstants(program, evaluateCall);
-	const unsafeObjects = collectUnsafeObjectBindings(
+	const { constants: moduleConstants, initializers } = collectModuleConstants(
 		program,
-		styleNames,
-		moduleConstants,
 		evaluateCall,
-		imports,
 	);
+	const unsafeObjects = new Set(collectUnsafeObjectBindings(program, styleNames, imports));
+	// A const evaluated from a mutated const copied the value before the write,
+	// so folding it would emit declarations the runtime object no longer has.
+	if (unsafeObjects.size > 0 && initializers.size > 0) {
+		const known = new Set(moduleConstants.keys());
+		const dependents = new Map<string, Set<string>>();
+		for (const [name, initializer] of initializers) {
+			for (const dependency of initializerReferences(initializer, known)) {
+				const linked = dependents.get(dependency) ?? new Set<string>();
+				linked.add(name);
+				dependents.set(dependency, linked);
+			}
+		}
+		const pending = [...unsafeObjects];
+		while (pending.length > 0) {
+			const name = pending.pop()!;
+			for (const dependent of dependents.get(name) ?? []) {
+				if (unsafeObjects.has(dependent)) continue;
+				unsafeObjects.add(dependent);
+				pending.push(dependent);
+			}
+		}
+	}
 	for (const name of unsafeObjects) moduleConstants.delete(name);
 	return { moduleConstants, unsafeObjects };
 };

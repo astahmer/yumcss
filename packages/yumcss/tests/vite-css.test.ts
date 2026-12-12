@@ -956,6 +956,107 @@ test("unsafe constants stay at runtime with a Vite warning at each call", () => 
 	}
 });
 
+const foldReadOnlyConstant = (source: string) => {
+	const dir = makeProject({ "view.ts": source });
+	try {
+		const plugin = yumcssExtractVite(examplePreset, { root: dir });
+		const warnings: string[] = [];
+		const transform = plugin.transform as (code: string, id: string) => { code: string } | null;
+		const result = transform.call(
+			{ warn: (message: string) => warnings.push(message) },
+			source,
+			join(dir, "view.ts"),
+		);
+		return { code: result?.code ?? null, sheet: loadGenerated(plugin), warnings };
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+};
+
+test("a literal style const spread into another const still folds", () => {
+	const source = [
+		'import { css } from "./css"',
+		'const base = { minWidth: "170px" }',
+		'const merged = { ...base, minHeight: "171px" }',
+		"export const names = [css.class(base), css.class(merged)]",
+	].join("\n");
+	const folded = foldReadOnlyConstant(source);
+	expect(folded.sheet).toContain("min-width:170px");
+	expect(folded.sheet).toContain("min-height:171px");
+	expect(folded.code).not.toContain("css.class(");
+	expect(folded.warnings).toEqual([]);
+});
+
+test("a literal style const shadowed by a same-name parameter still folds", () => {
+	const source = [
+		'import { css } from "./css"',
+		'const card = { minWidth: "172px" }',
+		"const widthOf = (card: { minWidth: string }) => card.minWidth",
+		'export const names = [css.class(card), widthOf({ minWidth: "0" })]',
+	].join("\n");
+	const folded = foldReadOnlyConstant(source);
+	expect(folded.sheet).toContain("min-width:172px");
+	expect(folded.code).not.toContain("css.class(");
+	expect(folded.warnings).toEqual([]);
+});
+
+test("a literal style const read as a member still folds", () => {
+	const source = [
+		'import { css } from "./css"',
+		'const card = { minWidth: "173px" }',
+		"const width = card.minWidth",
+		"export const names = [css.class(card), width]",
+	].join("\n");
+	const folded = foldReadOnlyConstant(source);
+	expect(folded.sheet).toContain("min-width:173px");
+	expect(folded.code).not.toContain("css.class(");
+	expect(folded.warnings).toEqual([]);
+});
+
+test("a literal style const used as a nested style value still folds", () => {
+	const source = [
+		'import { css } from "./css"',
+		'const ring = { minWidth: "177px" }',
+		'const button = { _focus: ring, minHeight: "174px" }',
+		"export const names = [css.class(ring), css.class(button)]",
+	].join("\n");
+	const folded = foldReadOnlyConstant(source);
+	expect(folded.sheet).toContain("min-width:177px");
+	expect(folded.sheet).toContain("min-height:174px");
+	expect(folded.code).not.toContain("css.class(");
+	expect(folded.warnings).toEqual([]);
+});
+
+test("a mutation through a derived binding keeps the style const at runtime", () => {
+	const source = [
+		'import { css } from "./css"',
+		'const ring = { minWidth: "175px" }',
+		"const alias = ring",
+		'alias.minWidth = "176px"',
+		"export const names = [css.class(ring)]",
+	].join("\n");
+	const folded = foldReadOnlyConstant(source);
+	expect(folded.code).toContain("css.class(ring)");
+	expect(folded.sheet).not.toContain("min-width:175px");
+	expect(folded.warnings).toHaveLength(1);
+	expect(folded.warnings[0]).toContain("view.ts:5: Cannot statically extract css.class");
+});
+
+test("a mutated nested style const keeps its host at runtime", () => {
+	const source = [
+		'import { css } from "./css"',
+		'const ring = { minWidth: "177px" }',
+		"const button = { _focus: ring }",
+		'ring.minWidth = "178px"',
+		"export const names = [css.class(button)]",
+	].join("\n");
+	const folded = foldReadOnlyConstant(source);
+	expect(folded.code).toContain("css.class(button)");
+	expect(folded.sheet).not.toContain("min-width:177px");
+	expect(folded.warnings).toHaveLength(1);
+	expect(folded.warnings[0]).toContain("view.ts:5: Cannot statically extract css.class");
+});
+
 test("yumcssExtractVite folds responsive CSS calls with preset conditions", () => {
 	const dir = makeProject({
 		"src/app.ts": [
