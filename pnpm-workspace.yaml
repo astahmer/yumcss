@@ -11,6 +11,10 @@ allowBuilds:
   "@swc/core": true
   esbuild: true
   fsevents: false
+  # canvas-example pins effect-ui-canvas by commit. pnpm runs a git
+  # dependency's `prepare` while packing it; upstream's only patches its own
+  # dev TypeScript (effect-tsgo). Allowed for this exact commit only.
+  "@neolectron/effect-ui-canvas@https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/6bf86e483fd39d3e18b34a1936484fba808c0b79": true
   msgpackr-extract: true
   sharp: true
   workerd: true

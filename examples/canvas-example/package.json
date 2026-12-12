@@ -1,0 +1,23 @@
+{
+	"name": "canvas-example",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"screenshot": "CANVAS_SCREENSHOTS=1 vitest run",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@napi-rs/canvas": "1.2.1",
+		"@neolectron/effect-ui-canvas": "github:neolectron/effect-ui-canvas#6bf86e483fd39d3e18b34a1936484fba808c0b79",
+		"@yumcss/example-preset": "workspace:*",
+		"effect": "4.2.0",
+		"yumcss": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "26.4.1",
+		"typescript": "7.0.2",
+		"vitest": "5.0.0"
+	}
+}

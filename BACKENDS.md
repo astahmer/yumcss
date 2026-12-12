@@ -1,8 +1,10 @@
 # Style backends — one design system, every target
 
-Status as of 2026-08-25 (plan [021](./plans/021-multi-target-backends.md),
-steps 1–4 and 6 landed; canvas deferred). This is the design note for the
-`StyleBackend` layer and the user-facing guide to the non-web targets.
+Status as of 2026-12-12 (plan [021](./plans/021-multi-target-backends.md),
+steps 1–6 landed; canvas targets
+[effect-ui-canvas](https://github.com/neolectron/effect-ui-canvas)). This is the
+design note for the `StyleBackend` layer and the user-facing guide to the
+non-web targets.
 
 ## Why
 
@@ -28,7 +30,7 @@ design vocabulary  css() / createDesignCss()   ← frozen core API, unchanged
        ├─ css           class names + stylesheet (atom registry + vite extract)
        ├─ react-native  registered style objects on the RN `style` prop
        ├─ opentui       plain style objects on OpenTUI's `style` prop
-       └─ canvas        plain objects for draw code — deferred (see below)
+       └─ canvas        effect-ui-canvas `.style()` objects (hover/active states)
 ```
 
 Everything upstream of a backend is target-independent: the vocabulary, DTCG
@@ -52,12 +54,12 @@ The IR is today's flat style object, pinned by `FlatStyleIR`
 
 ## Targets
 
-| Backend         | Export                | Terminal artifact                       | Unit policy                                                             |
-| --------------- | --------------------- | --------------------------------------- | ----------------------------------------------------------------------- |
-| `css` (default) | `yumcss/css`          | class strings + generated stylesheet    | CSS units verbatim                                                      |
-| `react-native`  | `yumcss/react-native` | registered style objects (`style` prop) | automatic: px → unitless dp numbers, rem × 16                           |
-| `opentui`       | `yumcss/opentui`      | plain style objects (`style` prop)      | declared-with-default: cells = round(px / cellSize), cellSize default 4 |
-| `canvas`        | —                     | draw-call style objects                 | deferred until a concrete consumer exists                               |
+| Backend         | Export                | Terminal artifact                        | Unit policy                                                             |
+| --------------- | --------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| `css` (default) | `yumcss/css`          | class strings + generated stylesheet     | CSS units verbatim                                                      |
+| `react-native`  | `yumcss/react-native` | registered style objects (`style` prop)  | automatic: px → unitless dp numbers, rem × 16                           |
+| `opentui`       | `yumcss/opentui`      | plain style objects (`style` prop)       | declared-with-default: cells = round(px / cellSize), cellSize default 4 |
+| `canvas`        | `yumcss/canvas`       | effect-ui-canvas `.style({...})` objects | automatic: px → pixel numbers, rem × 16; `%`/`auto` only on `Length`    |
 
 Selection is per-module via subpath imports — a module graph should not mix
 targets, two css instances cannot fight over one registry, and existing web
@@ -114,6 +116,69 @@ only the value/unit policy differs. Terminals own fonts, so
 typography-shape props (`fontSize`, `fontFamily`, …) refuse loudly instead
 of emitting dead styles.
 
+### Canvas (effect-ui-canvas)
+
+```ts
+import { createDesignCss, createCx } from "yumcss/canvas";
+import { examplePreset } from "./yumcss.preset";
+
+// Lengths are canvas pixels ("20px" -> 20, "0.5rem" -> 8). `_hover` and
+// `_active` become effect-ui-canvas's native `hover` / `active` paint states.
+const dss = createDesignCss(examplePreset);
+const button = dss({
+	$frame: { fill: "$blue-500", corners: "md", pad: [8, 16] },
+	_hover: { $frame: { fill: "$blue-600" } },
+	_active: { $frame: { fill: "$blue-800" } },
+});
+// h.box.style(button).children(…)
+```
+
+effect-ui-canvas has a closed style schema (Yoga layout + Canvas 2D paint), so
+this backend is an **allow-list**: each IR property below has one declared
+lowering and anything else throws. (RN and OpenTUI deny-list because their
+style props are open.)
+
+| IR property                                                                                                            | canvas prop                   | lowering                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| `width` `height` `min*` `max*` `flexBasis`                                                                             | same                          | `Length`: px → number, rem × 16, `"N%"`, `"auto"`                                                  |
+| `top` `right` `bottom` `left` `gap` `borderWidth` `fontSize` `strokeWidth`                                             | same                          | pixel number (no `%`/`auto`: effect-ui-canvas takes numbers only)                                  |
+| `lineHeight`                                                                                                           | `lineHeight`                  | pixel number; a unitless multiplier throws (canvas line heights are pixels)                        |
+| `padding` `margin`                                                                                                     | same                          | `Spacing`: `n` / `[v, h]` / `[t, r, b, l]` (3 values expand to 4)                                  |
+| `borderRadius`                                                                                                         | `borderRadius`                | one pixel number; a list of equal values collapses, unequal corners / `%` / `/` throw              |
+| `border`                                                                                                               | `borderWidth` + `borderColor` | `<width> solid <color>`; `none` → `borderWidth: 0`; other styles and keyword widths throw          |
+| `backgroundColor`                                                                                                      | `background`                  | one colour                                                                                         |
+| `background`                                                                                                           | `background`                  | one colour, or `linear-gradient(<deg>\|<turn>\|to <side>, stops)` → `{ angle, stops }`             |
+| `color` `borderColor` `fill` `stroke`                                                                                  | same                          | one colour (`var()`, lengths, lists throw)                                                         |
+| `opacity` `flexGrow` `flexShrink`                                                                                      | same                          | unitless number                                                                                    |
+| `flexDirection` `flexWrap` `alignItems` `alignSelf` `justifyContent` `position` `overflow` `textAlign` `whiteSpace`    | same                          | exactly effect-ui-canvas's literals (`overflow: auto`, `textAlign: justify`, … throw)              |
+| `strokeLinecap` `strokeLinejoin`                                                                                       | `lineCap` `lineJoin`          | literals                                                                                           |
+| `fontWeight`                                                                                                           | `fontWeight`                  | `normal`/`bold` or a number                                                                        |
+| `fontFamily`                                                                                                           | `fontFamily`                  | string                                                                                             |
+| `display`                                                                                                              | —                             | `flex` lowers to nothing (every canvas box is a Yoga flex container); any other value throws       |
+| `textOverflow`                                                                                                         | `maxLines`                    | `ellipsis` → `maxLines: 1` (effect-ui-canvas ellipsizes only through `maxLines`); `clip` → nothing |
+| everything else (`zIndex`, `boxShadow`, per-side/logical padding, `rowGap`, `letterSpacing`, `textTransform`, grid, …) | —                             | throws `property "…" has no effect-ui-canvas representation`                                       |
+
+Conditions:
+
+| IR key                       | canvas                                          |
+| ---------------------------- | ----------------------------------------------- |
+| `_hover__<prop>`             | `hover: { <paint> }`                            |
+| `_active__<prop>`            | `active: { <paint> }`                           |
+| `_dark__…` (any other)       | resolver like RN, else throws                   |
+| `_hover___active__…`         | throws (one state per declaration)              |
+| non-paint prop under a state | throws (`padding` cannot change under `_hover`) |
+
+A state carries exactly effect-ui-canvas's `StatePaint`: `background`,
+`borderColor`, `borderRadius`, `opacity`, `color`, `fill`, `stroke` — states
+repaint, they never re-lay out. `cx` merges last-wins per property and per paint
+property inside `hover` / `active`.
+
+The result is typed `CanvasStyle`, a **structural** mirror of effect-ui-canvas's
+`BoxStyle ∪ TextStyle ∪ PathStyle` (only what a declaration can produce):
+yumcss neither imports nor depends on effect-ui-canvas. The mirror is pinned
+from the other side by `examples/canvas-example/test/style-contract.ts`, which
+fails to compile if the two drift.
+
 ## Condition policy (strict)
 
 Conditions are preset-declared (`_hover`, `_dark`, …) and flattened into IR
@@ -146,22 +211,21 @@ stylesheet handles them natively.
 - **Zero churn for existing web apps**: nothing changes unless you import a
   new subpath. The runtime-size budget test keeps watching the core.
 - **No new packages, no new dependencies**: object backends emit plain
-  structurally-typed objects and never import `react-native` or
-  `@opentui/*`.
+  structurally-typed objects and never import `react-native`,
+  `@opentui/*` or `@neolectron/effect-ui-canvas`.
 - **Parity is tested**: cross-backend merge/token/condition-policy parity
   lives in `packages/yumcss/tests/backends-parity.test.ts`; each backend's
   value policy is pinned in `tests/backends-react-native.test.ts`,
-  `tests/backends-opentui.test.ts` and `tests/backends-object.test.ts`.
+  `tests/backends-opentui.test.ts`, `tests/backends-canvas.test.ts` and
+  `tests/backends-object.test.ts`.
 - **E2E is real, per target** — each backend has a sandbox app that consumes
   it and asserts rendered output on a genuine host (`pnpm test` inside each):
 
-  | App                        | Host                                                                      | Proves                                                                                                                          |
-  | -------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-  | `examples/css-example`     | vite + real Chromium (playwright-core)                                    | computed styles from atomic classes, cx conflict resolution, atom dedup                                                         |
-  | `examples/rn-example`      | react-native-web + real Chromium                                          | emitted RN style objects processed by a real RN-semantics host: per-side shorthand expansion, `_dark` runtime toggle round-trip |
-  | `examples/opentui-example` | real `@opentui/core` renderer (bun), headless span assertions + PTY smoke | exact token colors in rendered spans, border glyphs, `_dark` swap, cell insets                                                  |
+  | App                        | Host                                                                      | Proves                                                                                                                              |
+  | -------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+  | `examples/css-example`     | vite + real Chromium (playwright-core)                                    | computed styles from atomic classes, cx conflict resolution, atom dedup                                                             |
+  | `examples/rn-example`      | react-native-web + real Chromium                                          | emitted RN style objects processed by a real RN-semantics host: per-side shorthand expansion, `_dark` runtime toggle round-trip     |
+  | `examples/opentui-example` | real `@opentui/core` renderer (bun), headless span assertions + PTY smoke | exact token colors in rendered spans, border glyphs, `_dark` swap, cell insets                                                      |
+  | `examples/canvas-example`  | real effect-ui-canvas host on Skia (`NodeGraphics`), node + vitest        | token colours in painted pixels, `_hover`/`_active` colours after `host.pointer`, pixel lengths in the Yoga layout, PNG screenshots |
 
-| `examples/showcase` | ALL THREE from one shared vocabulary module | the write-once story itself: same `$blue-500`/corners/pad/`_dark` asserted across web, native-web and opentui renderers (`pnpm test`) |
-
-Canvas remains deferred (plan 021 step 5): draw-call styling has no layout
-and paint-state semantics — it gets built when something actually needs it.
+| `examples/showcase` | ALL FOUR from one shared vocabulary module | the write-once story itself: same `$blue-500`/corners/pad/`_dark` asserted across web, native-web, opentui and canvas renderers (`pnpm test`) |

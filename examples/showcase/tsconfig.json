@@ -9,6 +9,6 @@
 		"noEmit": true,
 		"allowImportingTsExtensions": true
 	},
-	"include": ["src", "vite.config.ts"],
+	"include": ["src", "vite.config.ts", "vitest.canvas.config.ts", "test/canvas.test.ts"],
 	"exclude": ["src/tui"]
 }

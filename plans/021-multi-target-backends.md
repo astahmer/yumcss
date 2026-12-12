@@ -1,10 +1,10 @@
 # Plan 021 — Multi-target style backends (CSS / RN StyleSheet / canvas / TUI)
 
 **Status: steps 1–4 and 6 landed 2026-08-25 (IR + css backend extraction,
-object-emitting skeleton, `yumcss/react-native`, `yumcss/opentui`, docs
-
-- parity suites); canvas deferred pending a concrete consumer. Design
-  decisions approved 2026-08-25; implementation go-ahead recorded in session.
+object-emitting skeleton, `yumcss/react-native`, `yumcss/opentui`, docs +
+parity suites); step 5 (`yumcss/canvas`, targeting effect-ui-canvas) built
+2026-12-12 on `feat/canvas-backend` with maintainer go-ahead. Design decisions
+approved 2026-08-25; implementation go-ahead recorded in session.**
 
 ## Context
 
@@ -170,8 +170,10 @@ app code (css()/createDesignCss calls, any target)
 4. `yumcss/opentui` subpath: same skeleton, OpenTUI vocabulary (borders,
    color downsample policy, cell spacing policy `round(step/4)` default),
    parity tests.
-5. canvas backend — only when a concrete consumer appears (draw-call semantics
-   are a different beast: no layout, paint-state only).
+5. canvas backend — built against a concrete consumer,
+   [effect-ui-canvas](https://github.com/neolectron/effect-ui-canvas) (see
+   "Step 5 design note" below). The "no layout, paint-state only" worry did not
+   hold: effect-ui-canvas lays out with Yoga and has typed paint states.
 6. Docs + parity suites per target (pattern: existing tw/css parity suites).
 
 ## Open questions
@@ -230,9 +232,66 @@ Remaining (smaller):
 - [x] No new required user-facing API for existing web apps (zero-churn upgrade;
       object backends are additive subpath exports).
 
-Canvas and build-time Metro remain explicitly deferred because this workspace
-has no concrete consumer or target semantics to validate. They are extension
-points, not missing implementations of the CSS/RN/OpenTUI contract.
+- [x] canvas (step 5, 2026-12-12): `yumcss/canvas` against effect-ui-canvas;
+      allow-list lowering, native `hover`/`active` states, strict refusals
+      (`tests/backends-canvas.test.ts`), parity lane, host E2E
+      (`examples/canvas-example`) and showcase lane.
+
+Build-time Metro remains explicitly deferred because this workspace has no
+concrete consumer to validate it.
+
+## Step 5 design note — `yumcss/canvas` (2026-12-12)
+
+**Consumer.** `@neolectron/effect-ui-canvas`: an effect/ui host painting to
+Canvas 2D with Yoga layout. Elements `box`/`text`/`image`/`path` take a typed
+`.style({...})` (Effect Schemas in its `src/Style.ts`), with `hover` / `active`
+paint-only state objects. That is a style-object target, so it reuses the
+object skeleton (step 2) like RN and OpenTUI.
+
+**Surface.** One additive subpath, `yumcss/canvas`, with the same three
+functions as the other object targets (`createDesignCss`, `createCx`,
+`createCanvasBackend`), registered as `StyleBackendId.Canvas` in the built-in
+factory list and the generic contract suite. No new core API.
+
+**Policies.**
+
+| Concern            | Decision                                                                                                            | Why                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Vocabulary         | allow-list: every accepted IR prop has one lowering, everything else throws                                         | effect-ui-canvas's schema is closed; an unknown prop is a dead style. RN/OpenTUI style props are open, hence their deny-list         |
+| Units              | automatic, like RN: px → number 1:1, rem × 16, unitless → px; `%`/`auto` only on `Length` props                     | canvas lengths are CSS pixels, so the mapping is exact; `%` is only accepted where effect-ui-canvas's `Length` accepts it            |
+| `_hover`/`_active` | native: nested into `hover: {...}` / `active: {...}`; only `StatePaint` props; one state per declaration            | these are the target's own states; a layout prop under a state would be silently ignored by the host, so it throws                   |
+| other conditions   | resolver like RN/OpenTUI (`{ conditions: { dark } }`), else throw                                                   | same contract as the other object targets; a resolver for `hover`/`active` itself is refused                                         |
+| Shapes             | `Spacing` tuples, uniform radius, border → width + color, fill/gradient → `background`                              | effect-ui-canvas's own shapes; anything else (per-side padding, unequal corners, dashed borders) throws                              |
+| Typing             | structural `CanvasStyle` mirror, no effect-ui-canvas import; drift pinned by a compile-time contract in the example | keeps `yumcss` dependency-free (decision 2026-08-25); a type-only import would need the package at typecheck time for every consumer |
+
+**Engine change.** The object engine learned one target-neutral port,
+`ObjectBackendOptions.states: ObjectStatePolicy` (names, routing key,
+diagnose). The slot validation lives in `backends/object-states.ts`
+(`createObjectStates`), which only the canvas backend imports, so RN/OpenTUI
+carry only the routing hooks.
+
+**Trade-offs taken.**
+
+- `$text.spacing` (unitless line-height tokens), `padX`/`padY`
+  (`paddingInline`/`paddingBlock`), `gapX`/`gapY`, `z`, `blurBg`, letter
+  spacing, text case/decoration and grid have no canvas lowering and throw.
+  Shared modules must stay inside the canvas subset.
+- `textOverflow: ellipsis` → `maxLines: 1`. Exact for `$text.truncate` (always
+  with `nowrap`); for raw `css()` without `nowrap` it also caps wrapping text to
+  one line, which CSS would not.
+- `display: flex` lowers to nothing because it is the only box model; that is
+  exact, not a drop.
+- Size: `yumcss/canvas` (design css + cx, fixture preset) is 36,193 B min /
+  12,437 B gz, budgeted. The engine hooks add ~330 B min / ~130 B gz to
+  `yumcss/react-native` and `yumcss/opentui`; the `yumcss/backends` registry
+  grows by the canvas lowering (~6.3 KB min / ~2 KB gz) because it registers
+  every built-in. Web lanes are unchanged.
+
+**Evidence.** `tests/backends-canvas.test.ts` (unit/shape/condition/refusal),
+`tests/backends-parity.test.ts` (canvas alongside css/RN/OpenTUI),
+`tests/backends-canvas-typings.tst.ts`, `examples/canvas-example` (real Skia
+host: painted token colours, hover/active colours after `host.pointer`, PNG
+screenshots) and the showcase canvas lane.
 
 ## Revalidated host evidence — 2026-09-22
 
@@ -262,3 +321,4 @@ React Native, arbitrary OpenTUI applications, canvas, or build-time Metro.
 | 2026-08-25 | cx() returns one merged value on every backend (class string / merged registered style object)                                                                                                        | Today's cx resolves conflicts eagerly; arrays would defer resolution to render order and break parity semantics. Hash-registry the merged object → stable reference for RN memoization |
 | 2026-08-25 | Unit policy per backend over the same DTCG tokens: RN = automatic (px token value → unitless dp number, 1:1); OpenTUI = declared policy, default `step → round(step/4)` cells, per-preset overridable | RN dp ≈ px at 1x so the mapping is honest; px→cells has no honest automatic conversion, so OpenTUI declares one with a 4px-per-step default                                            |
 | 2026-08-25 | No split packages — subpath exports only; object backends never import react-native/opentui types                                                                                                     | Keeps yumcss dependency-free; plain objects type structurally                                                                                                                          |
+| 2026-12-12 | Canvas targets effect-ui-canvas: allow-list lowering, `_hover`/`_active` as native paint states via an injected engine state policy, structural `CanvasStyle` type                                    | Closed target schema; states are the host's own; keeps yumcss dependency-free while a compile-time contract in the example pins the mirror                                             |
