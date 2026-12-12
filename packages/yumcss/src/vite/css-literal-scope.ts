@@ -468,7 +468,13 @@ const collectUnsafeObjectBindings = (
 				outer.type === NodeKind.Property ||
 				outer.type === NodeKind.SpreadElement ||
 				outer.type === NodeKind.ObjectExpression ||
-				outer.type === NodeKind.ArrayExpression
+				outer.type === NodeKind.ArrayExpression ||
+				// `as const` / `satisfies` / a parenthesized expression erase at
+				// runtime, so the literal is still the declarator's initializer.
+				outer.type === NodeKind.TSAsExpression ||
+				outer.type === NodeKind.TSSatisfiesExpression ||
+				outer.type === NodeKind.TSTypeAssertion ||
+				outer.type === NodeKind.ParenthesizedExpression
 			) {
 				child = outer;
 				continue;

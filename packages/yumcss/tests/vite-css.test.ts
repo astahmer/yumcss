@@ -1057,6 +1057,63 @@ test("a mutated nested style const keeps its host at runtime", () => {
 	expect(folded.warnings[0]).toContain("view.ts:5: Cannot statically extract css.class");
 });
 
+test("multi-argument css.class calls with a const reused as a nested value still fold", () => {
+	const source = [
+		'import { css } from "./css"',
+		'const touchTarget = { minHeight: "180px", minWidth: "181px" } as const',
+		"const press = {",
+		'  transitionProperty: "background-color",',
+		'  transitionDuration: "150ms",',
+		"  sm: touchTarget,",
+		"  md: touchTarget,",
+		"} as const",
+		"const base = {",
+		'  display: "inline-flex",',
+		'  alignItems: "center",',
+		'  fontFamily: "sans",',
+		"} as const",
+		'const sizeMd = { minHeight: "182px", paddingInline: "183px" } as const',
+		'const raisedEdge = { borderWidth: "2px" } as const',
+		'const hoverFill = { backgroundColor: "$blue-500" } as const',
+		'const pressFill = { backgroundColor: "$blue-700" } as const',
+		"export const buttonClasses = {",
+		"  primary: css.class(base, press, sizeMd, raisedEdge, {",
+		'    backgroundColor: "$blue-600",',
+		"    _hover: { ...hoverFill, _active: pressFill },",
+		"    _active: pressFill,",
+		"  }),",
+		"  secondary: css.class(base, press, sizeMd, {",
+		'    backgroundColor: "$gray-100",',
+		"    _hover: { ...hoverFill },",
+		"  }),",
+		"  ghost: css.class(base, press, sizeMd, {",
+		'    color: "$gray-600",',
+		'    _hover: { backgroundColor: "$gray-200" },',
+		"  }),",
+		"} as const",
+	].join("\n");
+	const folded = foldReadOnlyConstant(source);
+	expect(folded.sheet).toContain("min-height:180px");
+	expect(folded.sheet).toContain("padding-inline:183px");
+	expect(folded.sheet).toContain("border-width:2px");
+	expect(folded.code).not.toContain("css.class(");
+	expect(folded.warnings).toEqual([]);
+});
+
+test("a style const nested under a satisfies literal still folds", () => {
+	const source = [
+		'import { css } from "./css"',
+		'const touchTarget = { minHeight: "184px" } as const',
+		"const press = { sm: touchTarget, md: touchTarget } satisfies object",
+		'export const names = [css.class(press), css.class({ _focus: touchTarget, minWidth: "185px" })]',
+	].join("\n");
+	const folded = foldReadOnlyConstant(source);
+	expect(folded.sheet).toContain("min-height:184px");
+	expect(folded.sheet).toContain("min-width:185px");
+	expect(folded.code).not.toContain("css.class(");
+	expect(folded.warnings).toEqual([]);
+});
+
 test("yumcssExtractVite folds responsive CSS calls with preset conditions", () => {
 	const dir = makeProject({
 		"src/app.ts": [
