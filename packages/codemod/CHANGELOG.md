@@ -1,5 +1,12 @@
 # @yumcss/codemod
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [[`25b8a5d`](https://github.com/astahmer/yumcss/commit/25b8a5d106fe65fc55fb6f5fb0b64f9e94c2ef89)]:
+  - yumcss@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # yumcss
 
+## 0.1.2
+
+### Patch Changes
+
+- [`25b8a5d`](https://github.com/astahmer/yumcss/commit/25b8a5d106fe65fc55fb6f5fb0b64f9e94c2ef89) Thanks [@astahmer](https://github.com/astahmer)! - Extract CSS for exported literal constants and named constants imported from relative modules. Vite now warns with the file and line when a `css.class` argument cannot be resolved statically.
+
 ## 0.1.0
 
 ### Minor Changes
