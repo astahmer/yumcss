@@ -72,16 +72,24 @@ jobs:
       # changesets/action v2 is the release action for Changesets v3 (this
       # repo pins @changesets/cli 3.0.2). It pushes the tags the CLI reports
       # through CHANGESETS_OUTPUT and creates one GitHub release per package.
+      #
+      # The version PR must be opened with a token that triggers workflows:
+      # a pull request created with GITHUB_TOKEN gets its `pull_request` runs
+      # held in `action_required`, so CI never starts and a maintainer has to
+      # approve every release. Set the CHANGESETS_TOKEN secret (fine-grained
+      # PAT, Contents + Pull requests: read and write) to fix that; with no
+      # secret the action falls back to GITHUB_TOKEN and behaves as before.
       - name: Create release PR or publish
         uses: changesets/action@v2
         with:
+          github-token: ${{ secrets.CHANGESETS_TOKEN || github.token }}
           pr-title: "chore: version packages"
           commit-message: "chore: version packages"
           version-script: pnpm run changeset:version
           publish-script: pnpm exec changeset publish
           create-github-releases: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.CHANGESETS_TOKEN || github.token }}
           # Fallback authentication: while NPM_TOKEN exists, npm and pnpm
           # publish with it. Delete the NPM_TOKEN secret once npm trusted
           # publishing works; the OIDC token then authenticates the publish.
