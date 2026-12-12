@@ -1,5 +1,11 @@
 # yumcss
 
+## 0.1.3
+
+### Patch Changes
+
+- [`c250346`](https://github.com/astahmer/yumcss/commit/c250346b7615648b1aa713089b78d4c2e152abb4) Thanks [@astahmer](https://github.com/astahmer)! - Fold `css.class()` / `css()` calls whose style constant also has read-only uses in the module (spread into another style, nested as a condition value, read as a member, or shadowed by a same-name parameter). Only a mutation of the constant, or a value that is not statically resolvable, keeps the call at runtime and warns at `file:line`.
+
 ## 0.1.2
 
 ### Patch Changes
