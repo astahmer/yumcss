@@ -1,12 +1,14 @@
 /**
  * Cross-backend parity suite (plans/021 step 6).
  *
- * Pins that the css, react-native and opentui backends agree on SEMANTICS
- * (not artifacts): given the same design-vocabulary input over the same
- * examplePreset, all three must resolve identical winning properties with
- * identical token values — differing ONLY where a target's unit policy says
- * they must (css keeps px strings, RN emits unitless dp numbers, OpenTUI
- * quantizes to terminal cells, default cellSize 4).
+ * Pins that the css, react-native, opentui and canvas backends agree on
+ * SEMANTICS (not artifacts): given the same design-vocabulary input over the
+ * same examplePreset, all four must resolve identical winning properties with
+ * identical token values — differing ONLY where a target's unit policy or
+ * prop names say they must (css keeps px strings, RN emits unitless dp
+ * numbers, OpenTUI quantizes to terminal cells, default cellSize 4; canvas
+ * emits the canvas paint format: pixel numbers, a fill called `background`,
+ * spacing as sides in `layout`, radii as four corners).
  *
  * Oracle: on the css side, declaration identity is observable through the
  * atom hash — two compilations produce the SAME class iff the resolved
@@ -38,6 +40,10 @@ import {
 	createDesignCss as createOpentuiDesignCss,
 } from "../src/opentui.ts";
 import { createCx as createRnCx, createDesignCss as createRnDesignCss } from "../src/rn.ts";
+import {
+	createCx as createCanvasCx,
+	createDesignCss as createCanvasDesignCss,
+} from "../src/canvas.ts";
 
 /* ---------------------------------------------------------------------------
  * Surfaces under test — same preset, three targets.
@@ -52,6 +58,9 @@ const rnCx = createRnCx();
 
 const otCss = createOpentuiDesignCss(examplePreset);
 const otCx = createOpentuiCx();
+
+const cvCss = createCanvasDesignCss(examplePreset);
+const cvCx = createCanvasCx();
 
 /** Compile one design intent to its single css atom class. */
 const atomOf = (style: Parameters<typeof webCss.class>[0]): string => {
@@ -95,6 +104,10 @@ describe("merge parity — later wins per property", () => {
 		expect(
 			otCx(otCss({ $frame: { fill: "$gray-100" } }), otCss({ $text: { color: "$red-500" } })),
 		).toEqual(rn);
+		// Canvas: same values; the canvas paint format names a fill `background`.
+		expect(
+			cvCx(cvCss({ $frame: { fill: "$gray-100" } }), cvCss({ $text: { color: "$red-500" } })),
+		).toEqual({ background: "#f3f4f6", color: "#E53E3E" });
 	});
 
 	test("conflicting values: the later style wins on every backend", () => {
@@ -113,6 +126,9 @@ describe("merge parity — later wins per property", () => {
 		expect(
 			otCx(otCss({ $frame: { fill: "$gray-100" } }), otCss({ $frame: { fill: "$blue-500" } })),
 		).toEqual(rn);
+		expect(
+			cvCx(cvCss({ $frame: { fill: "$gray-100" } }), cvCss({ $frame: { fill: "$blue-500" } })),
+		).toEqual({ background: "#3182ce" });
 	});
 
 	test("repeated identical declarations collapse to one artifact", () => {
@@ -129,6 +145,9 @@ describe("merge parity — later wins per property", () => {
 		const otBase = otCss(intent);
 		expect(otCx(otBase, otBase)).toEqual(otBase);
 		expect(otCx(otBase, otBase)).toBe(otCx(otBase, otBase));
+		const cvBase = cvCss(intent);
+		expect(cvCx(cvBase, cvBase)).toEqual(cvBase);
+		expect(cvCx(cvBase, cvBase)).toBe(cvCx(cvBase, cvBase));
 	});
 
 	test("_dark blocks follow the resolver (object) / stay scope-separated (css)", () => {
@@ -138,6 +157,7 @@ describe("merge parity — later wins per property", () => {
 		// value wins once it flips — identical outcomes on both.
 		const rnDark = createRnDesignCss(examplePreset, { conditions: { dark: () => dark } });
 		const otDark = createOpentuiDesignCss(examplePreset, { conditions: { dark: () => dark } });
+		const cvDark = createCanvasDesignCss(examplePreset, { conditions: { dark: () => dark } });
 		const darkIntent = {
 			$frame: { fill: "$gray-100" },
 			_dark: { $frame: { fill: "$gray-800" } },
@@ -145,9 +165,11 @@ describe("merge parity — later wins per property", () => {
 		dark = false;
 		expect(rnDark(darkIntent)).toEqual({ backgroundColor: "#f3f4f6" });
 		expect(otDark(darkIntent)).toEqual({ backgroundColor: "#f3f4f6" });
+		expect(cvDark(darkIntent)).toEqual({ background: "#f3f4f6" });
 		dark = true;
 		expect(rnDark(darkIntent)).toEqual({ backgroundColor: "#1f2937" });
 		expect(otDark(darkIntent)).toEqual({ backgroundColor: "#1f2937" });
+		expect(cvDark(darkIntent)).toEqual({ background: "#1f2937" });
 
 		// Web: conditions live in the stylesheet, so runtime sees a SCOPED
 		// atom (`_dark__backgroundColor`) — distinct from the unscoped atom
@@ -172,6 +194,7 @@ describe("token parity — one DTCG preset, three unit policies", () => {
 		// Object backends emit the resolved color directly.
 		expect(rnCss({ $frame: { fill: "$blue-500" } })).toEqual({ backgroundColor: "#3182ce" });
 		expect(otCss({ $frame: { fill: "$blue-500" } })).toEqual({ backgroundColor: "#3182ce" });
+		expect(cvCss({ $frame: { fill: "$blue-500" } })).toEqual({ background: "#3182ce" });
 	});
 
 	test("lengths differ only by each target's declared unit policy", () => {
@@ -197,8 +220,15 @@ describe("token parity — one DTCG preset, three unit policies", () => {
 		const dense = createOpentuiDesignCss(examplePreset, { cellSize: 2 });
 		expect(dense({ $frame: { pad: [4, 8] } })).toMatchObject({ paddingTop: 2, paddingRight: 4 });
 
-		// RN maps the shared lg radius token to 8 dp.
+		// Canvas: automatic policy like RN (px -> pixel numbers 1:1), spread to
+		// the four sides of the paint format's `layout`.
+		expect(cvCss({ $frame: { pad: [4, 8] } })).toEqual({
+			layout: { paddingTop: 4, paddingRight: 8, paddingBottom: 4, paddingLeft: 8 },
+		});
+
+		// RN and canvas map the shared lg radius token to 8 px.
 		expect(rnCss({ $frame: { corners: "lg" } })).toEqual({ borderRadius: 8 });
+		expect(cvCss({ $frame: { corners: "lg" } })).toEqual({ radius: [8, 8, 8, 8] });
 	});
 });
 
@@ -209,6 +239,17 @@ describe("condition-policy parity — strict on every object backend", () => {
 				css({ $frame: { fill: "$gray-100" }, _hover: { $frame: { fill: "$gray-800" } } }),
 			).toThrow(/"_hover" is not supported/);
 		}
+	});
+
+	test("canvas expresses _hover natively and refuses what it cannot, in the same words", () => {
+		// The one target with pointer states keeps `_hover` as a paint state…
+		expect(
+			cvCss({ $frame: { fill: "$gray-100" }, _hover: { $frame: { fill: "$gray-800" } } }),
+		).toEqual({ background: "#f3f4f6", hover: { background: "#1f2937" } });
+		// …and an unresolved condition fails exactly like on rn and opentui.
+		expect(() =>
+			cvCss({ $frame: { fill: "$gray-100" }, _dark: { $frame: { fill: "$gray-800" } } }),
+		).toThrow(/"_dark" is not supported/);
 	});
 
 	test("css has no runtime resolver BY DESIGN: conditions compile to scoped atoms", () => {

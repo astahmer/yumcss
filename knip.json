@@ -52,7 +52,7 @@
 				"src/preset/panda.ts!",
 				"src/reset/*.css!",
 				"src/prose/*.css!",
-				"src/{unplugin,source-scanner,rn,opentui}.ts!",
+				"src/{unplugin,source-scanner,rn,opentui,canvas,canvas-konva}.ts!",
 				"src/css/create-stylesheet.ts!",
 				"src/css/stylesheet-lowering.ts!",
 				"src/css/runtime.ts!",
@@ -104,6 +104,8 @@
 				"src/rn.ts!",
 				"src/types/typings.ts!",
 				"src/opentui.ts!",
+				"src/canvas.ts!",
+				"src/canvas-konva.ts!",
 				"src/react-strict-dom.ts!",
 				"src/backends/index.ts!",
 				"src/source-scanner.ts!",
@@ -182,6 +184,10 @@
 			],
 			"project": ["src/**/*.{ts,tsx}", "vite.config.ts", "test/**/*.{ts,tsx,mjs}"]
 		},
+		"examples/canvas-konva-example": {
+			"entry": ["src/scene.ts!", "test/**/*.ts", "vitest.config.ts"],
+			"project": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts"]
+		},
 		"examples/opentui-example": {
 			"entry": ["src/index.tsx!", "src/app.tsx!", "test/**/*.{ts,tsx,mjs}"],
 			"project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx,mjs}"]
@@ -192,10 +198,17 @@
 				"src/native/App.tsx!",
 				"src/tui/main.tsx!",
 				"src/tui/app.tsx!",
+				"src/canvas/app.ts!",
 				"vite.config.ts",
+				"vitest.canvas.config.ts",
 				"test/**/*.{ts,tsx,mjs}"
 			],
-			"project": ["src/**/*.{ts,tsx}", "vite.config.ts", "test/**/*.{ts,tsx,mjs}"]
+			"project": [
+				"src/**/*.{ts,tsx}",
+				"vite.config.ts",
+				"vitest.canvas.config.ts",
+				"test/**/*.{ts,tsx,mjs}"
+			]
 		},
 		"examples/yumcss-example-preset": {
 			"entry": ["src/index.ts!"],

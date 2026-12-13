@@ -1,10 +1,12 @@
 # Plan 021 — Multi-target style backends (CSS / RN StyleSheet / canvas / TUI)
 
 **Status: steps 1–4 and 6 landed 2026-08-25 (IR + css backend extraction,
-object-emitting skeleton, `yumcss/react-native`, `yumcss/opentui`, docs
-
-- parity suites); canvas deferred pending a concrete consumer. Design
-  decisions approved 2026-08-25; implementation go-ahead recorded in session.
+object-emitting skeleton, `yumcss/react-native`, `yumcss/opentui`, docs +
+parity suites); step 5 (`yumcss/canvas`) built 2026-12-12 on
+`feat/canvas-backend` with maintainer go-ahead, reworked 2026-12-13 into the
+library-neutral canvas paint format of plan
+[062](./062-canvas-paint-format.md). Design decisions
+approved 2026-08-25; implementation go-ahead recorded in session.**
 
 ## Context
 
@@ -170,8 +172,10 @@ app code (css()/createDesignCss calls, any target)
 4. `yumcss/opentui` subpath: same skeleton, OpenTUI vocabulary (borders,
    color downsample policy, cell spacing policy `round(step/4)` default),
    parity tests.
-5. canvas backend — only when a concrete consumer appears (draw-call semantics
-   are a different beast: no layout, paint-state only).
+5. canvas backend — the canvas paint format (plan
+   [062](./062-canvas-paint-format.md)): CSS resolved for any canvas library,
+   Yoga layout kept apart, paint-only states, read through adapters (Konva
+   built in).
 6. Docs + parity suites per target (pattern: existing tw/css parity suites).
 
 ## Open questions
@@ -230,9 +234,25 @@ Remaining (smaller):
 - [x] No new required user-facing API for existing web apps (zero-churn upgrade;
       object backends are additive subpath exports).
 
-Canvas and build-time Metro remain explicitly deferred because this workspace
-has no concrete consumer or target semantics to validate. They are extension
-points, not missing implementations of the CSS/RN/OpenTUI contract.
+- [x] canvas (step 5): `yumcss/canvas` emits the canvas paint format;
+      allow-list lowering, `hover`/`active` paint states, strict refusals
+      (`tests/backends-canvas.test.ts`), adapter contract and Konva adapter
+      (`tests/canvas-adapter.test.ts`, `tests/canvas-konva.test.ts`), parity
+      lane, host E2E on real Konva (`examples/canvas-konva-example`) and
+      showcase lane.
+
+Build-time Metro remains explicitly deferred because this workspace has no
+concrete consumer to validate it.
+
+## Step 5 design note — `yumcss/canvas`
+
+See plan [062](./062-canvas-paint-format.md). The first build mirrored one
+library's style props; it was reworked into a format yumcss owns, so the
+backend's vocabulary, unit, shape, state and typing decisions live there.
+Policies kept from the first build: an allow-list (the format is closed),
+automatic units like React Native, `_hover` / `_active` as paint-only states
+through the engine's state policy (`createObjectStates`, imported only by the
+canvas backend), and other conditions through resolvers.
 
 ## Revalidated host evidence — 2026-09-22
 
@@ -262,3 +282,5 @@ React Native, arbitrary OpenTUI applications, canvas, or build-time Metro.
 | 2026-08-25 | cx() returns one merged value on every backend (class string / merged registered style object)                                                                                                        | Today's cx resolves conflicts eagerly; arrays would defer resolution to render order and break parity semantics. Hash-registry the merged object → stable reference for RN memoization |
 | 2026-08-25 | Unit policy per backend over the same DTCG tokens: RN = automatic (px token value → unitless dp number, 1:1); OpenTUI = declared policy, default `step → round(step/4)` cells, per-preset overridable | RN dp ≈ px at 1x so the mapping is honest; px→cells has no honest automatic conversion, so OpenTUI declares one with a 4px-per-step default                                            |
 | 2026-08-25 | No split packages — subpath exports only; object backends never import react-native/opentui types                                                                                                     | Keeps yumcss dependency-free; plain objects type structurally                                                                                                                          |
+| 2026-12-12 | Canvas: allow-list lowering, `_hover`/`_active` as paint states via an injected engine state policy                                                                                                   | A closed style schema; states repaint without layout                                                                                                                                   |
+| 2026-12-13 | Canvas emits the library-neutral canvas paint format; renderers read it through `CanvasAdapter`s (plan 062)                                                                                           | One output for any canvas library instead of one library's props; capabilities make each library's refusals explicit                                                                   |

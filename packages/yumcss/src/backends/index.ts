@@ -4,6 +4,7 @@ export {
 	createObjectBackend,
 	createObjectCss,
 	createObjectCx,
+	createObjectStates,
 	createDesignObjectCss,
 } from "./object.ts";
 export type {
@@ -11,6 +12,8 @@ export type {
 	ObjectBackendOptions,
 	ObjectCssFn,
 	ObjectCxFn,
+	ObjectStatePolicy,
+	ObjectStateSlot,
 	TargetStyle,
 } from "./object.ts";
 export { createRnBackend } from "./react-native.ts";
@@ -31,6 +34,8 @@ export type {
 } from "./react-strict-dom.ts";
 export { createOpentuiBackend } from "./opentui.ts";
 export type { OpentuiBackendOptions } from "./opentui.ts";
+export { createCanvasBackend } from "./canvas.ts";
+export type { CanvasBackendOptions } from "./canvas.ts";
 export {
 	STYLE_BACKEND_SCHEMA,
 	STYLE_BACKEND_FACTORIES,

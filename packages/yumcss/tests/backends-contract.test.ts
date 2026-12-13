@@ -45,6 +45,12 @@ const contractFixtures = [
 		declarations: { color: "red" },
 		expected: { color: "red" },
 	},
+	{
+		backend: StyleBackendId.Canvas,
+		options: undefined,
+		declarations: { color: "red" },
+		expected: { color: "red" },
+	},
 ] as const;
 
 describe("style backend contract matrix", () => {

@@ -6,7 +6,7 @@
  * (`design/resolve.ts`) and flattening produce the **style IR** below. A
  * backend lowers that IR to what its style system consumes — class strings
  * plus a stylesheet on the web, plain style objects for React Native /
- * OpenTUI, draw-call objects for canvas.
+ * OpenTUI, and the canvas paint format.
  *
  * ## The IR (flattened style object)
  *
@@ -50,6 +50,7 @@ export const StyleBackendId = {
 	ReactNative: "react-native",
 	ReactStrictDom: "react-strict-dom",
 	OpenTui: "opentui",
+	Canvas: "canvas",
 } as const;
 
 export type StyleBackendId = (typeof StyleBackendId)[keyof typeof StyleBackendId];

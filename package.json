@@ -7,7 +7,7 @@
 		"preinstall": "node scripts/check-pnpm-version.mjs",
 		"build": "pnpm -r --if-present build",
 		"dev": "pnpm --filter example run dev",
-		"typecheck": "pnpm --workspace-concurrency=1 --filter @yumcss/analyze --filter @yumcss/codemod --filter yumcss --filter @yumcss/devtools --filter @yumcss/lint-plugin --filter example --filter inspector --filter playground --filter css-example --filter opentui-example --filter rn-example --filter showcase --filter yumcss-docs run typecheck",
+		"typecheck": "pnpm --workspace-concurrency=1 --filter @yumcss/analyze --filter @yumcss/codemod --filter yumcss --filter @yumcss/devtools --filter @yumcss/lint-plugin --filter example --filter inspector --filter playground --filter css-example --filter opentui-example --filter canvas-konva-example --filter rn-example --filter showcase --filter yumcss-docs run typecheck",
 		"test": "pnpm --filter yumcss run test && pnpm --filter yumcss run test:types",
 		"test:all": "pnpm -r --workspace-concurrency=1 --if-present test",
 		"test:coverage": "pnpm --filter yumcss run test:coverage && pnpm --filter @yumcss/codemod run test:coverage && pnpm --filter @yumcss/analyze run test:coverage",

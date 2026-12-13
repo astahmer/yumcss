@@ -209,6 +209,8 @@
 				"./stack/preact",
 				"./react-native",
 				"./opentui",
+				"./canvas",
+				"./canvas/konva",
 				"./backends",
 				"./react-strict-dom"
 			],
