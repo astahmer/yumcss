@@ -1,4 +1,4 @@
-// yumcss/canvas: design vocabulary → effect-ui-canvas style objects, plus cx.
+// yumcss/canvas: design vocabulary → canvas paint styles, plus cx.
 import { createCx, createDesignCss } from "../../src/canvas.ts";
 import { fixturePreset } from "./fixture-preset.ts";
 

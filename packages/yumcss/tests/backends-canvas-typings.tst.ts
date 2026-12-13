@@ -1,19 +1,24 @@
 /**
  * Type-level contract of the `yumcss/canvas` surface — the canvas twin of
  * backends-opentui-typings.tst.ts. Same typed design vocabulary; the result
- * is typed as `CanvasStyle`, a structural mirror of effect-ui-canvas's style
- * props (the real `.style()` assignability is checked in
- * examples/canvas-example, which depends on effect-ui-canvas).
+ * is a `CanvasPaintStyle` (plans/062), and `yumcss/canvas/konva` returns
+ * Konva's own config types.
  */
 import { expect, test } from "tstyche";
+import type { RectConfig } from "konva/lib/shapes/Rect";
+import type { TextConfig } from "konva/lib/shapes/Text";
 import {
 	createCss,
 	createCx,
 	createDesignCss,
-	type CanvasBackground,
-	type CanvasBoxShadow,
-	type CanvasStyle,
+	type CanvasAdapter,
+	type CanvasFill,
+	type CanvasLayout,
+	type CanvasPaintStyle,
+	type CanvasRadii,
+	type CanvasShadow,
 } from "yumcss/canvas";
+import { konva, type KonvaNative } from "yumcss/canvas/konva";
 import { examplePreset } from "@yumcss/example-preset";
 
 const dss = createDesignCss(examplePreset);
@@ -46,29 +51,42 @@ test("_hover and _active nest modules", () => {
 	});
 });
 
-test("the resolved artifact is a CanvasStyle with typed state paint", () => {
+test("the resolved artifact is a CanvasPaintStyle: resolved values, layout apart", () => {
 	const style = dss({ $frame: { fill: "$gray-100" } });
-	expect(style).type.toBe<CanvasStyle>();
-	expect(style.padding).type.toBe<
-		number | readonly [number, number] | readonly [number, number, number, number] | undefined
+	expect(style).type.toBe<CanvasPaintStyle>();
+	expect(style.radius).type.toBe<CanvasRadii | undefined>();
+	expect(style.radius).type.toBe<readonly [number, number, number, number] | undefined>();
+	expect(style.lineHeight).type.toBe<
+		"normal" | { readonly multiple: number } | { readonly px: number } | undefined
 	>();
-	expect(style.lineHeight).type.toBe<number | `${number}px` | "normal" | undefined>();
-	expect(style.letterSpacing).type.toBe<number | `${number}em` | undefined>();
-	expect(style.marginInline).type.toBe<number | "auto" | undefined>();
-	expect(style.paddingBlock).type.toBe<number | undefined>();
+	expect(style.letterSpacing).type.toBe<number | { readonly em: number } | undefined>();
+	expect(style.fontWeight).type.toBe<number | undefined>();
+	expect(style.layout).type.toBe<CanvasLayout | undefined>();
+	expect(style.layout?.marginLeft).type.toBe<number | "auto" | undefined>();
+	expect(style.layout?.paddingTop).type.toBe<number | undefined>();
+	expect(style.layout?.width).type.toBe<number | "auto" | `${number}%` | undefined>();
 	expect(style.zIndex).type.toBe<number | undefined>();
-	expect(style.hover?.background).type.toBe<CanvasBackground | undefined>();
-	expect(style.boxShadow).type.toBe<ReadonlyArray<CanvasBoxShadow> | undefined>();
-	expect(style.borderRadius).type.toBe<
-		| number
-		| readonly [number, number]
-		| readonly [number, number, number]
-		| readonly [number, number, number, number]
-		| undefined
-	>();
+	expect(style.hover?.background).type.toBe<CanvasFill | undefined>();
+	expect(style.shadows).type.toBe<readonly CanvasShadow[] | undefined>();
 	expect(style.objectPosition).type.toBe<
-		readonly [number | `${number}%`, number | `${number}%`] | undefined
+		readonly [x: number | `${number}%`, y: number | `${number}%`] | undefined
 	>();
+	// No shorthands survive lowering.
+	expect(style).type.not.toHaveProperty("padding");
+	expect(style).type.not.toHaveProperty("borderRadius");
+	expect(style).type.not.toHaveProperty("boxShadow");
+	// A state carries paint only.
+	expect<NonNullable<CanvasPaintStyle["hover"]>>().type.not.toHaveProperty("layout");
+});
+
+test("the Konva adapter takes a CanvasPaintStyle and returns Konva's own configs", () => {
+	expect(konva).type.toBe<CanvasAdapter<KonvaNative>>();
+	const native = konva.toNative(dss({ $frame: { fill: "$gray-100" } }));
+	expect(native.box).type.toBe<RectConfig | undefined>();
+	expect(native.border).type.toBe<RectConfig | undefined>();
+	expect(native.text).type.toBe<TextConfig | undefined>();
+	expect(native.hover?.box).type.toBe<RectConfig | undefined>();
+	expect(konva.toNative).type.not.toBeCallableWith({ padding: 4 });
 });
 
 test("design case, decoration, 2–4 corners and border styles are accepted", () => {
@@ -78,7 +96,7 @@ test("design case, decoration, 2–4 corners and border styles are accepted", ()
 	});
 });
 
-test("createCss takes CSS properties, states included, and returns a CanvasStyle", () => {
+test("createCss takes CSS properties, states included, and returns a CanvasPaintStyle", () => {
 	const css = createCss();
 	expect(css).type.toBeCallableWith(
 		{ backgroundColor: "#3b82f6", padding: "8px 16px", _hover: { backgroundColor: "#2563eb" } },
@@ -86,14 +104,14 @@ test("createCss takes CSS properties, states included, and returns a CanvasStyle
 		null,
 		undefined,
 	);
-	expect(css({ color: "red" })).type.toBe<CanvasStyle>();
-	expect(css.raw({ color: "red" })).type.not.toBe<CanvasStyle>();
+	expect(css({ color: "red" })).type.toBe<CanvasPaintStyle>();
+	expect(css.raw({ color: "red" })).type.not.toBe<CanvasPaintStyle>();
 	const styles = css.create({
 		card: { boxShadow: "0 4px 12px rgb(0 0 0 / 0.3)" },
 		bar: (percent: number) => ({ width: `${percent}%` }),
 	});
-	expect(styles.card).type.toBe<CanvasStyle>();
-	expect(styles.bar).type.toBe<(percent: number) => CanvasStyle>();
+	expect(styles.card).type.toBe<CanvasPaintStyle>();
+	expect(styles.bar).type.toBe<(percent: number) => CanvasPaintStyle>();
 	expect(styles.bar).type.not.toBeCallableWith("40");
 	expect(createCss({ conditions: { dark: () => true } })).type.toBeCallableWith({
 		_dark: { color: "#fff" },
@@ -110,8 +128,8 @@ test("surface options accept condition resolvers", () => {
 	).type.toBeCallableWith();
 });
 
-test("cx merges canvas styles, arrays and falsy skips into a CanvasStyle", () => {
+test("cx merges canvas paint styles, arrays and falsy skips into a CanvasPaintStyle", () => {
 	const cx = createCx();
 	const box = dss({ $frame: { fill: "$gray-100" } });
-	expect(cx(box, [box], undefined, null, false)).type.toBe<CanvasStyle>();
+	expect(cx(box, [box], undefined, null, false)).type.toBe<CanvasPaintStyle>();
 });

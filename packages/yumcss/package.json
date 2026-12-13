@@ -334,6 +334,12 @@
 			"import": "./dist/canvas.js",
 			"default": "./dist/canvas.js"
 		},
+		"./canvas/konva": {
+			"yumcss": "./src/canvas-konva.ts",
+			"types": "./dist/canvas-konva.d.ts",
+			"import": "./dist/canvas-konva.js",
+			"default": "./dist/canvas-konva.js"
+		},
 		"./react-strict-dom": {
 			"yumcss": "./src/react-strict-dom.ts",
 			"types": "./dist/react-strict-dom.d.ts",
@@ -456,6 +462,7 @@
 		"@unocss/core": "66.10.0",
 		"@vitest/coverage-v8": "5.0.0",
 		"esbuild": "0.28.2",
+		"konva": "10.14.0",
 		"oxc-parser": "0.148.0",
 		"postcss": "8.5.28",
 		"preact": "10.29.8",
@@ -476,6 +483,7 @@
 	},
 	"peerDependencies": {
 		"astro": ">=5.0.0",
+		"konva": ">=10.0.0",
 		"oxc-parser": "0.148.0",
 		"postcss": "8.5.28",
 		"preact": ">=10.0.0",
@@ -487,6 +495,9 @@
 		"vue": ">=3.3.0"
 	},
 	"peerDependenciesMeta": {
+		"konva": {
+			"optional": true
+		},
 		"oxc-parser": {
 			"optional": true
 		},

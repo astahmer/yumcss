@@ -7,7 +7,8 @@
  * identical token values — differing ONLY where a target's unit policy or
  * prop names say they must (css keeps px strings, RN emits unitless dp
  * numbers, OpenTUI quantizes to terminal cells, default cellSize 4; canvas
- * emits pixel numbers and calls a fill `background`).
+ * emits the canvas paint format: pixel numbers, a fill called `background`,
+ * spacing as sides in `layout`, radii as four corners).
  *
  * Oracle: on the css side, declaration identity is observable through the
  * atom hash — two compilations produce the SAME class iff the resolved
@@ -103,7 +104,7 @@ describe("merge parity — later wins per property", () => {
 		expect(
 			otCx(otCss({ $frame: { fill: "$gray-100" } }), otCss({ $text: { color: "$red-500" } })),
 		).toEqual(rn);
-		// Canvas: same values; effect-ui-canvas names a fill `background`.
+		// Canvas: same values; the canvas paint format names a fill `background`.
 		expect(
 			cvCx(cvCss({ $frame: { fill: "$gray-100" } }), cvCss({ $text: { color: "$red-500" } })),
 		).toEqual({ background: "#f3f4f6", color: "#E53E3E" });
@@ -219,13 +220,15 @@ describe("token parity — one DTCG preset, three unit policies", () => {
 		const dense = createOpentuiDesignCss(examplePreset, { cellSize: 2 });
 		expect(dense({ $frame: { pad: [4, 8] } })).toMatchObject({ paddingTop: 2, paddingRight: 4 });
 
-		// Canvas: automatic policy like RN (px -> pixel numbers 1:1), kept as
-		// effect-ui-canvas's own [vertical, horizontal] Spacing tuple.
-		expect(cvCss({ $frame: { pad: [4, 8] } })).toEqual({ padding: [4, 8] });
+		// Canvas: automatic policy like RN (px -> pixel numbers 1:1), spread to
+		// the four sides of the paint format's `layout`.
+		expect(cvCss({ $frame: { pad: [4, 8] } })).toEqual({
+			layout: { paddingTop: 4, paddingRight: 8, paddingBottom: 4, paddingLeft: 8 },
+		});
 
 		// RN and canvas map the shared lg radius token to 8 px.
 		expect(rnCss({ $frame: { corners: "lg" } })).toEqual({ borderRadius: 8 });
-		expect(cvCss({ $frame: { corners: "lg" } })).toEqual({ borderRadius: 8 });
+		expect(cvCss({ $frame: { corners: "lg" } })).toEqual({ radius: [8, 8, 8, 8] });
 	});
 });
 

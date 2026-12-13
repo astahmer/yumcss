@@ -44,6 +44,16 @@ export interface ObjectBackendOptions {
 	readonly unsupportedProperties?: ReadonlySet<string>;
 	readonly unsupportedPropertyLabel?: string;
 	readonly convert?: (prop: string, value: string) => Record<string, unknown>;
+	/**
+	 * Writes one converted declaration (or, in `merge`, one whole style) into
+	 * `target`. Default: `resolve` assigns, `merge` deep-merges every plain
+	 * object (React Native, OpenTUI). A target whose values include objects
+	 * that are one value (a gradient, a tagged length) owns it: merging two
+	 * gradients key by key is no gradient.
+	 */
+	readonly combine?: (target: TargetStyle, converted: TargetStyle) => void;
+	/** Normalizes the resolved style (and each state object) once, after every declaration is in. */
+	readonly finish?: (style: TargetStyle) => TargetStyle;
 }
 
 const OBJECT_BACKEND_CAPABILITIES: BackendCapabilityContract = {
@@ -136,6 +146,8 @@ export function createObjectBackend(options: ObjectBackendOptions): ObjectBacken
 	};
 	const names = (conditions: readonly string[]) =>
 		conditions.map((condition) => condition.replace(/^_/, ""));
+	const { combine, finish } = options;
+	const put = combine ?? Object.assign;
 	const registry = new Map<string, Map<string, TargetStyle>>();
 	const hashFn = createHashFn(false);
 
@@ -229,7 +241,8 @@ export function createObjectBackend(options: ObjectBackendOptions): ObjectBacken
 		const { conditions, prop } = splitKey(key);
 		const converted = convert(prop, String(value));
 		const slot = states?.key(names(conditions));
-		return slot === undefined ? converted : { [slot]: converted };
+		const style = slot === undefined ? converted : { [slot]: converted };
+		return finish?.(style) ?? style;
 	};
 
 	const resolve = (style: StyleObject): TargetStyle => {
@@ -253,14 +266,18 @@ export function createObjectBackend(options: ObjectBackendOptions): ObjectBacken
 			}
 			if (!applicable) continue;
 			const converted = convert(prop, String(raw));
-			if (slot === undefined) Object.assign(out, converted);
-			else out[slot] = { ...(out[slot] as TargetStyle | undefined), ...converted };
+			put(slot === undefined ? out : ((out[slot] as TargetStyle | undefined) ??= {}), converted);
 		}
-		return register(out);
+		return register(finish?.(out) ?? out);
 	};
 
-	const merge = (...styles: Array<TargetStyle>): TargetStyle =>
-		register(assign(...styles.filter((style) => style !== undefined && style !== null)));
+	const merge = (...styles: Array<TargetStyle>): TargetStyle => {
+		const present = styles.filter((style) => style !== undefined && style !== null);
+		if (combine === undefined) return register(assign(...present));
+		const out: TargetStyle = {};
+		for (const style of present) combine(out, style);
+		return register(out);
+	};
 
 	return {
 		name: options.name,

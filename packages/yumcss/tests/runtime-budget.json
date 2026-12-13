@@ -152,15 +152,19 @@
 		"gz": 11750
 	},
 	"yumcss/canvas createDesignCss + cx": {
-		"min": 43000,
-		"gz": 14750
+		"min": 45000,
+		"gz": 15450
 	},
 	"stylesheet generator (build-time only)": {
 		"min": 31400,
 		"gz": 11500
 	},
 	"yumcss/canvas createCss + cx": {
-		"min": 20100,
-		"gz": 7650
+		"min": 22150,
+		"gz": 8300
+	},
+	"yumcss/canvas/konva createCss + toNative": {
+		"min": 31500,
+		"gz": 11400
 	}
 }

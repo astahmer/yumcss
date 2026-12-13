@@ -40,6 +40,7 @@ const entries = [
 	"yumcss/react-native",
 	"yumcss/opentui",
 	"yumcss/canvas",
+	"yumcss/canvas/konva",
 	"yumcss/react-strict-dom",
 	"yumcss/stack",
 	"yumcss/stack/react",

@@ -1,4 +1,4 @@
-// yumcss/canvas: CSS style objects → effect-ui-canvas style objects, plus cx.
+// yumcss/canvas: CSS style objects → canvas paint styles, plus cx.
 import { createCss, createCx } from "../../src/canvas.ts";
 
 const css = createCss();

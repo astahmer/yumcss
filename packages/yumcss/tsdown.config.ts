@@ -50,6 +50,7 @@ export default defineConfig({
 		"src/types/typings.ts",
 		"src/opentui.ts",
 		"src/canvas.ts",
+		"src/canvas-konva.ts",
 		"src/react-strict-dom.ts",
 		"src/backends/index.ts",
 		"src/source-scanner.ts",

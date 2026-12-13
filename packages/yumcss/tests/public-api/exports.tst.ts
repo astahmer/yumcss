@@ -49,6 +49,7 @@ type PublicValueExports = {
 	"./types/typings": keyof typeof import("yumcss/types/typings");
 	"./opentui": keyof typeof import("yumcss/opentui");
 	"./canvas": keyof typeof import("yumcss/canvas");
+	"./canvas/konva": keyof typeof import("yumcss/canvas/konva");
 	"./react-strict-dom": keyof typeof import("yumcss/react-strict-dom");
 	"./backends": keyof typeof import("yumcss/backends");
 	"./source": keyof typeof import("yumcss/source");
@@ -288,11 +289,19 @@ type ExpectedPublicValueExports = {
 		| "createOpentuiBackend"
 		| typeof noValueExports;
 	"./canvas":
+		| "CANVAS_ADAPTER_CAPABILITIES_SCHEMA"
+		| "CANVAS_PAINT_FEATURES"
+		| "CANVAS_PAINT_FORMAT"
+		| "CanvasPaintFeature"
+		| "canvasPaintFeatures"
+		| "createCanvasAdapterRegistry"
 		| "createCanvasBackend"
 		| "createCss"
 		| "createCx"
 		| "createDesignCss"
+		| "defineCanvasAdapter"
 		| typeof noValueExports;
+	"./canvas/konva": "konva" | typeof noValueExports;
 	"./react-strict-dom":
 		| "ReactStrictDomPlatform"
 		| "createCss"
@@ -736,20 +745,39 @@ type PublicTypeExportWitness = {
 		import("yumcss/opentui").TargetStyle,
 	];
 	"./canvas": readonly [
+		import("yumcss/canvas").CanvasAdapter,
+		import("yumcss/canvas").CanvasAdapterCapabilities,
+		import("yumcss/canvas").CanvasAdapterRegistry,
 		import("yumcss/canvas").CanvasBackendOptions,
-		import("yumcss/canvas").CanvasBackground,
-		import("yumcss/canvas").CanvasBoxShadow,
+		import("yumcss/canvas").CanvasColor,
+		import("yumcss/canvas").CanvasColorStop,
 		import("yumcss/canvas").CanvasConicGradient,
+		import("yumcss/canvas").CanvasCoordinate,
 		import("yumcss/canvas").CanvasCssFn,
 		import("yumcss/canvas").CanvasCxFn,
 		import("yumcss/canvas").CanvasDesignCssFn<never>,
+		import("yumcss/canvas").CanvasFill,
+		import("yumcss/canvas").CanvasGradient,
+		import("yumcss/canvas").CanvasLayout,
+		import("yumcss/canvas").CanvasLength,
+		import("yumcss/canvas").CanvasLetterSpacing,
+		import("yumcss/canvas").CanvasLineHeight,
 		import("yumcss/canvas").CanvasLinearGradient,
+		import("yumcss/canvas").CanvasLineStyle,
+		import("yumcss/canvas").CanvasPaintFormat,
+		import("yumcss/canvas").CanvasPaintState,
+		import("yumcss/canvas").CanvasPaintStyle,
+		import("yumcss/canvas").CanvasPoint,
+		import("yumcss/canvas").CanvasRadialExtent,
 		import("yumcss/canvas").CanvasRadialGradient,
-		import("yumcss/canvas").CanvasRadius,
-		import("yumcss/canvas").CanvasStatePaint,
-		import("yumcss/canvas").CanvasStyle,
+		import("yumcss/canvas").CanvasRadii,
+		import("yumcss/canvas").CanvasShadow,
 		import("yumcss/canvas").CanvasTextShadow,
 		import("yumcss/canvas").ObjectBackend,
+	];
+	"./canvas/konva": readonly [
+		import("yumcss/canvas/konva").KonvaNative,
+		import("yumcss/canvas/konva").KonvaPaint,
 	];
 	"./react-strict-dom": readonly [
 		import("yumcss/react-strict-dom").ReactStrictDomBackend,
@@ -1140,6 +1168,12 @@ test("public value exports: yumcss/opentui", () => {
 test("public value exports: yumcss/canvas", () => {
 	expect<ObservedPublicValueExports["./canvas"]>().type.toBe<
 		ExpectedPublicValueExports["./canvas"]
+	>();
+});
+
+test("public value exports: yumcss/canvas/konva", () => {
+	expect<ObservedPublicValueExports["./canvas/konva"]>().type.toBe<
+		ExpectedPublicValueExports["./canvas/konva"]
 	>();
 });
 
