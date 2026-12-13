@@ -1,5 +1,13 @@
 # @yumcss/analyze
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies [[`762afdd`](https://github.com/astahmer/yumcss/commit/762afdd397ea23743eebff4de7ff19ed549fcff5)]:
+  - yumcss@0.2.0
+  - @yumcss/codemod@0.2.0
+
 ## 0.1.4
 
 ### Patch Changes
