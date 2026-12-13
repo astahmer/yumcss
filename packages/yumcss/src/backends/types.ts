@@ -6,7 +6,7 @@
  * (`design/resolve.ts`) and flattening produce the **style IR** below. A
  * backend lowers that IR to what its style system consumes — class strings
  * plus a stylesheet on the web, plain style objects for React Native /
- * OpenTUI and effect-ui-canvas.
+ * OpenTUI, and the canvas paint format.
  *
  * ## The IR (flattened style object)
  *

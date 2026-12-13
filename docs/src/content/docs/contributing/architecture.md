@@ -1043,10 +1043,20 @@ design or runtime orchestration.
 
 Object backends share one engine (`backends/object-engine.ts`); a target
 declares its policy through `ObjectBackendOptions`: `convert` for values,
-`conditions` for resolver-decided conditions, and `states` for conditions the
+`conditions` for resolver-decided conditions, `states` for conditions the
 target expresses natively as a nested paint object (canvas `hover` /
-`active`). The engine stays target-neutral; a fake state slot is substituted in
-`tests/backends-object.test.ts`.
+`active`), `combine` for how converted values merge (canvas merges only
+`layout` and the states key by key) and `finish` for whole-style
+normalisation (canvas assembles `radius`). The engine stays target-neutral; a
+fake state slot is substituted in `tests/backends-object.test.ts`.
+
+The canvas backend's artifact is the library-neutral canvas paint format
+(`backends/canvas-paint.ts`, plan 062). Canvas libraries read it through the
+`CanvasAdapter` port (`backends/canvas-adapter.ts`): an id, a capability per
+paint feature, and `toNative`. `defineCanvasAdapter` is the policy that
+refuses unsupported features before mapping, `createCanvasAdapterRegistry`
+the composition root, and `tests/canvas-adapter.test.ts` registers a fake
+adapter next to the built-in Konva one (`canvas-konva.ts`).
 
 ## Real repository migration proof
 
@@ -1165,8 +1175,9 @@ framework behavior stays owned by its host adapter.
 The remaining deferred work has concrete boundaries:
 
 - Build-time Metro stays deferred until a real consumer needs it. Canvas
-  shipped as `yumcss/canvas`, with effect-ui-canvas as its consumer. See
-  `plans/021-multi-target-backends.md`.
+  shipped as `yumcss/canvas`, which emits the canvas paint format for any
+  canvas library through an adapter. See `plans/021-multi-target-backends.md`
+  and `plans/062-canvas-paint-format.md`.
 - Pagination for very large Migration Preview catalogs and a write-mode
   removal command remain deferred; token governance stays report-first.
 - New installed-route claims need evidence from their owning adapter and

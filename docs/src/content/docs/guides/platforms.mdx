@@ -1,6 +1,6 @@
 ---
 title: React Native, terminals & beyond
-description: Render the same design-vocabulary styles to React Native, OpenTUI terminal apps, effect-ui-canvas, and React Strict DOM.
+description: Render the same design-vocabulary styles to React Native, OpenTUI terminal apps, canvas libraries such as Konva, and React Strict DOM.
 sidebar:
   label: Other platforms
   order: 3
@@ -9,13 +9,13 @@ sidebar:
 YumCSS's style objects aren't tied to CSS. A **backend** turns the same
 design vocabulary into whatever the platform understands.
 
-| Import                        | Target                                                             | Output                                         |
-| ----------------------------- | ------------------------------------------------------------------ | ---------------------------------------------- |
-| `yumcss/css`, `yumcss/design` | Web                                                                | Atomic class names and an extracted stylesheet |
-| `yumcss/react-native`         | React Native / react-native-web                                    | Stable style objects for `style` props         |
-| `yumcss/opentui`              | Terminal UIs ([OpenTUI](https://github.com/sst/opentui))           | Terminal style objects, lengths in cells       |
-| `yumcss/canvas`               | [effect-ui-canvas](https://github.com/neolectron/effect-ui-canvas) | `.style()` objects, lengths in pixels          |
-| `yumcss/react-strict-dom`     | [React Strict DOM](https://github.com/facebook/react-strict-dom)   | `css.create()` styles for web and native       |
+| Import                        | Target                                                           | Output                                                |
+| ----------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------- |
+| `yumcss/css`, `yumcss/design` | Web                                                              | Atomic class names and an extracted stylesheet        |
+| `yumcss/react-native`         | React Native / react-native-web                                  | Stable style objects for `style` props                |
+| `yumcss/opentui`              | Terminal UIs ([OpenTUI](https://github.com/sst/opentui))         | Terminal style objects, lengths in cells              |
+| `yumcss/canvas`               | Any canvas library, through an adapter (`yumcss/canvas/konva`)   | The canvas paint format: resolved paint, layout apart |
+| `yumcss/react-strict-dom`     | [React Strict DOM](https://github.com/facebook/react-strict-dom) | `css.create()` styles for web and native              |
 
 ## Write once, render everywhere
 
@@ -57,9 +57,9 @@ export const Header = () => <View style={dss(header)} />;
 - **OpenTUI** has the same API. Lengths are rounded to terminal cells, and
   properties terminals can't do (fonts, for instance) are rejected loudly
   instead of being dropped.
-- **Canvas** ([effect-ui-canvas](https://github.com/neolectron/effect-ui-canvas))
-  has the same `createDesignCss` API too, for a design system shared with other
-  targets; on its own, write plain CSS with `createCss` ([below](#canvas-effect-ui-canvas)).
+- **Canvas** has the same `createDesignCss` API too, for a design system
+  shared with other targets; on its own, write plain CSS with `createCss`
+  ([below](#canvas)).
 - Keep shared modules to what all your targets support. Typography is
   web/native/canvas only.
 
@@ -89,58 +89,58 @@ export const Card = (props: { selected: boolean }) => (
 In the `.native.tsx` file, create it with
 `createCss({ platform: ReactStrictDomPlatform.Native })`.
 
-## Canvas (effect-ui-canvas)
+## Canvas
 
-`yumcss/canvas` exposes the same `createCss()` shape for
-[effect-ui-canvas](https://github.com/neolectron/effect-ui-canvas), an
-effect/ui host that paints to a 2D canvas: plain CSS properties in, `.style()`
-objects out.
+`yumcss/canvas` exposes the same `createCss()` shape for canvas-drawn UI:
+plain CSS properties in, the **canvas paint format** out. It is yumcss's own
+format, made for any canvas library: CSS resolved into pixels, colours,
+gradient and shadow objects, four corner radii, text values, and Yoga layout
+kept apart under `layout`. A library reads it through an adapter;
+`yumcss/canvas/konva` is built in, and a library can ship its own.
 
 ```ts
-import { Canvas } from "@neolectron/effect-ui-canvas";
-import { createCss, createCx } from "yumcss/canvas";
+import Konva from "konva";
+import { createCss } from "yumcss/canvas";
+import { konva } from "yumcss/canvas/konva";
 
 const css = createCss();
-const cx = createCx();
 const styles = css.create({
-	card: {
-		backgroundColor: "white",
-		borderRadius: "8px",
-		padding: "1rem",
-		boxShadow: "0 4px 12px rgb(0 0 0 / 0.15)",
-	},
-	selected: { border: "2px dashed blue" },
 	button: {
+		width: "120px",
+		height: "40px",
 		backgroundColor: "#3b82f6",
-		padding: "8px 16px",
+		borderRadius: "8px",
+		border: "2px dashed white",
+		boxShadow: "0 4px 12px rgb(0 0 0 / 0.15)",
 		_hover: { backgroundColor: "#2563eb" },
 		_active: { backgroundColor: "#1e40af" },
 	},
 });
 
-// in a Canvas.component view:
-h.box.style(cx(styles.card, selected && styles.selected)).children(/* … */);
+const button = konva.toNative(styles.button);
+const box = new Konva.Rect({ ...button.box, x: 20, y: 20 });
+const border = new Konva.Rect({ ...button.border, x: 20, y: 20 });
+box.on("pointerenter", () => box.setAttrs(button.hover!.box));
+box.on("pointerleave", () => box.setAttrs(button.box));
 ```
 
-- Lengths are pixel numbers (`rem` × 16); `%` and `auto` stay where
-  effect-ui-canvas's lengths take them.
-- `_hover` / `_active` become its native `hover` / `active` paint states,
-  which take paint only (colours, radius, opacity, shadow, outline colour): a
-  padding under `_hover` throws. Every other condition needs a resolver
+- Lengths are pixel numbers (`rem` × 16); `%` and `auto` stay in `layout`,
+  where Yoga takes them. Shorthands become longhands: `padding` and `gap` to
+  sides and axes, `borderRadius` to `radius: [tl, tr, br, bl]`.
+- `_hover` / `_active` become `hover` / `active` paint states, which take
+  paint only (colours, radius, opacity, shadows, outline colour): a padding
+  under `_hover` throws. Every other condition needs a resolver
   (`createCss({ conditions: { dark: () => isDark } })`).
-- Shorthands are parsed: `padding: "8px 16px"`, 1–4 `borderRadius` values,
-  `border` / `outline` with `solid`, `dashed` or `dotted`, `boxShadow` /
-  `textShadow` lists, and `linear-`, `radial-` and `conic-gradient()`.
-  `textTransform`, `textDecoration`, `fontStyle`, `visibility`,
-  `display: none`, `aspectRatio` and `objectPosition` map too.
-- What the canvas can't draw throws, naming the property: blur filters, grid,
-  `double` borders, elliptical radii, wavy underlines, `currentColor`
-  shadows…
-- Line heights follow CSS: a unitless `1.5` multiplies the font size, and
-  `px`/`rem` become `"Npx"`.
+- Gradients (`linear-`, `radial-`, `conic-gradient()`), `boxShadow` /
+  `textShadow` lists, `border` / `outline` with `solid`, `dashed` or `dotted`
+  become resolved objects. What the format can't carry throws, naming the
+  property: blur filters, grid, `double` borders, elliptical radii…
+- An adapter refuses what its library can't draw, by feature: Konva throws
+  on conic gradients, shadow lists, spread, inset shadows, outlines and every
+  layout key but `width` / `height` (Konva has no layout engine: the format's
+  `layout` is yours to apply), and returns `hover` / `active` as attribute
+  sets for pointer events.
 
-`cx()` merges lowered styles, the last one winning. `css()` and
-`css.create()` return `CanvasStyle`, a structural mirror of
-effect-ui-canvas's style props, so `yumcss` does not depend on it.
-`createDesignCss(preset)` lowers the design vocabulary through the same
-backend.
+`cx()` merges lowered styles, the last one winning per key (`layout` and the
+states key by key). `createDesignCss(preset)` lowers the design vocabulary
+through the same backend.
