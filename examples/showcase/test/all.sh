@@ -10,7 +10,7 @@ node "$here/test/e2e.mjs" || fail=1
 echo "=== showcase tui parity (headless opentui) ==="
 (cd "$here" && bun run test/tui-headless.tsx) || fail=1
 
-echo "=== showcase canvas parity (headless effect-ui-canvas) ==="
+echo "=== showcase canvas parity (headless Konva) ==="
 (cd "$here" && pnpm run test:canvas) || fail=1
 
 if [ "$fail" -ne 0 ]; then

@@ -559,20 +559,20 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
-  examples/canvas-example:
+  examples/canvas-konva-example:
     dependencies:
+      '@fontsource-variable/inter':
+        specifier: 5.3.0
+        version: 5.3.0
       '@napi-rs/canvas':
         specifier: 1.2.1
         version: 1.2.1
-      '@neolectron/effect-ui-canvas':
-        specifier: github:neolectron/effect-ui-canvas#cf37061f98d1f9a09417920a743787c503cba235
-        version: https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/cf37061f98d1f9a09417920a743787c503cba235(@napi-rs/canvas@1.2.1)(effect@4.2.0)
       '@yumcss/example-preset':
         specifier: workspace:*
         version: link:../yumcss-example-preset
-      effect:
-        specifier: 4.2.0
-        version: 4.2.0
+      konva:
+        specifier: 10.14.0
+        version: 10.14.0(@napi-rs/canvas@1.2.1)
       yumcss:
         specifier: workspace:*
         version: link:../../packages/yumcss
@@ -749,9 +749,6 @@ importers:
       '@napi-rs/canvas':
         specifier: 1.2.1
         version: 1.2.1
-      '@neolectron/effect-ui-canvas':
-        specifier: github:neolectron/effect-ui-canvas#cf37061f98d1f9a09417920a743787c503cba235
-        version: https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/cf37061f98d1f9a09417920a743787c503cba235(@napi-rs/canvas@1.2.1)(effect@4.2.0)
       '@opentui/core':
         specifier: 0.5.10
         version: 0.5.10(typescript@7.0.2)(web-tree-sitter@0.25.10)
@@ -761,9 +758,9 @@ importers:
       '@yumcss/example-preset':
         specifier: workspace:*
         version: link:../yumcss-example-preset
-      effect:
-        specifier: 4.2.0
-        version: 4.2.0
+      konva:
+        specifier: 10.14.0
+        version: 10.14.0(@napi-rs/canvas@1.2.1)
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -1058,6 +1055,9 @@ importers:
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+      konva:
+        specifier: 10.14.0
+        version: 10.14.0(@napi-rs/canvas@1.2.1)
       oxc-parser:
         specifier: 0.148.0
         version: 0.148.0
@@ -1639,9 +1639,6 @@ packages:
   '@changesets/write@1.0.1':
     resolution: {integrity: sha512-q/ThtP9gcnEP6xlv7LrY26C2mHqdGBti/MmOVngt/M/oIGYkssmQGxPK9WzBNt2juVcH/vml2WQ+ra8LXYOTaA==}
     engines: {node: ^22.11 || ^24 || >=26}
-
-  '@chenglou/pretext@1.0.0':
-    resolution: {integrity: sha512-BxKiDMxWJhyzL8asvcgg3T9YnUU7OUFsKO8oRaR2SYAPX4Sh2wM9gqTBjrBaZ4fnl84cEQ8czC0Q1M83z3chsA==}
 
   '@chevrotain/cst-dts-gen@10.5.0':
     resolution: {integrity: sha512-lhmC/FyqQ2o7pGK4Om+hzuDrm9rhFYIJ/AXoQBeongmn870Xeb0L6oGEiuR8nohFNL5sMaQEJWCxr1oIVIVXrw==}
@@ -2940,17 +2937,6 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1 || ^2.0.0-alpha.4
       '@emnapi/runtime': ^1.7.1 || ^2.0.0-alpha.4
-
-  '@neolectron/effect-ui-canvas@https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/cf37061f98d1f9a09417920a743787c503cba235':
-    resolution: {gitHosted: true, integrity: sha512-rMWL4/f7iQ3+wN+ZvQzsWmfnm29PC4BRCnCMhNL5X30vZrF/7MHP3K27c+ChKGKizq4+Ffue6G4ylChLxyOBNA==, tarball: https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/cf37061f98d1f9a09417920a743787c503cba235}
-    version: 0.1.0
-    engines: {node: '>=24'}
-    peerDependencies:
-      '@napi-rs/canvas': ^1.2.1
-      effect: 4.2.x
-    peerDependenciesMeta:
-      '@napi-rs/canvas':
-        optional: true
 
   '@neon-rs/load@0.0.4':
     resolution: {integrity: sha512-kTPhdZyTQxB+2wpiRcFWrDcejc4JI6tkPuS7UZCG4l6Zvc5kU/gGQ/ozvHTh1XR5tS+UlfAfGuPajjzQjCiHCw==}
@@ -7079,9 +7065,6 @@ packages:
   effect@4.0.0-beta.107:
     resolution: {integrity: sha512-OoBAv8eF+yanc+C6xhgEUnWeXUSHA6ynnscYqpkAY9GSnzZWystsIjBowVqCkLpHGlnRtdIqYT3wHwpOY6JDnQ==}
 
-  effect@4.2.0:
-    resolution: {integrity: sha512-F5lnrhVrAME4UWzeguo4Wi7PEKzWB9hLWa23FU1ZN5j3mY0EgJkLw0Oi+7Xu06IS+ek6Lyhop1lT3mN0+f6yvQ==}
-
   electron-to-chromium@1.5.422:
     resolution: {integrity: sha512-UvA/32XqrLDdZSn7Jllo1AYNcWji/G0d5M0GTViE7KoGBiMunw3a34Sb2KO4ZZyrSEhqsxFoVhWWJshdyfKqJA==}
 
@@ -8287,6 +8270,20 @@ packages:
 
   known-css-properties@0.19.0:
     resolution: {integrity: sha512-eYboRV94Vco725nKMlpkn3nV2+96p9c3gKXRsYqAJSswSENvBhN7n5L+uDhY58xQa0UukWsDMTGELzmD8Q+wTA==}
+
+  konva@10.14.0:
+    resolution: {integrity: sha512-D7ap6uop/JQ2HEPUK2MvQB8oky+YPknzE7RbsTNGIz/PSV+2S8Hba3R8Z/sU7VujOqdd3jc2WucfHTfGsztnPQ==}
+    peerDependencies:
+      '@napi-rs/canvas': ^1.1.0
+      canvas: ^3.0.0
+      skia-canvas: ^3.0.0 || ^4.0.0
+    peerDependenciesMeta:
+      '@napi-rs/canvas':
+        optional: true
+      canvas:
+        optional: true
+      skia-canvas:
+        optional: true
 
   kubernetes-types@1.30.0:
     resolution: {integrity: sha512-Dew1okvhM/SQcIa2rcgujNndZwU8VnSapDgdxlYoB84ZlpAD43U6KLAFqYo17ykSFGHNPrg0qry0bP+GJd9v7Q==}
@@ -12397,8 +12394,6 @@ snapshots:
       '@changesets/types': 7.0.0
       human-id: 4.2.1
 
-  '@chenglou/pretext@1.0.0': {}
-
   '@chevrotain/cst-dts-gen@10.5.0':
     dependencies:
       '@chevrotain/gast': 10.5.0
@@ -13594,14 +13589,6 @@ snapshots:
       '@emnapi/core': 2.0.0-alpha.3
       '@emnapi/runtime': 2.0.0-alpha.3
       '@tybys/wasm-util': 0.10.3
-
-  '@neolectron/effect-ui-canvas@https://codeload.github.com/neolectron/effect-ui-canvas/tar.gz/cf37061f98d1f9a09417920a743787c503cba235(@napi-rs/canvas@1.2.1)(effect@4.2.0)':
-    dependencies:
-      '@chenglou/pretext': 1.0.0
-      effect: 4.2.0
-      yoga-layout: 3.2.1
-    optionalDependencies:
-      '@napi-rs/canvas': 1.2.1
 
   '@neon-rs/load@0.0.4': {}
 
@@ -17803,8 +17790,6 @@ snapshots:
       msgpackr: 2.1.0
       uuid: 14.0.2
 
-  effect@4.2.0: {}
-
   electron-to-chromium@1.5.422: {}
 
   emilint@https://codeload.github.com/astahmer/emilint/tar.gz/fc30c1711a958b6c896e9d070dd5d71e6b21584e: {}
@@ -19231,6 +19216,10 @@ snapshots:
       zod: 4.5.4
 
   known-css-properties@0.19.0: {}
+
+  konva@10.14.0(@napi-rs/canvas@1.2.1):
+    optionalDependencies:
+      '@napi-rs/canvas': 1.2.1
 
   kubernetes-types@1.30.0: {}
 

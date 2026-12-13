@@ -13,11 +13,10 @@
 	},
 	"dependencies": {
 		"@napi-rs/canvas": "1.2.1",
-		"@neolectron/effect-ui-canvas": "github:neolectron/effect-ui-canvas#cf37061f98d1f9a09417920a743787c503cba235",
 		"@opentui/core": "0.5.10",
 		"@opentui/react": "0.5.10",
 		"@yumcss/example-preset": "workspace:*",
-		"effect": "4.2.0",
+		"konva": "10.14.0",
 		"react": "19.2.8",
 		"react-dom": "19.2.8",
 		"react-native": "npm:react-native-web@0.21.2",

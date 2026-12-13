@@ -10,7 +10,7 @@ representation and keeps its documented refusal behavior.
 | web    | `src/web/App.tsx`    | `createDesignCss(examplePreset)` → resolved declarations via `dss.raw()` | vite             |
 | native | `src/native/App.tsx` | `yumcss/react-native` → RN StyleSheet objects                            | react-native-web |
 | tui    | `src/tui/app.tsx`    | `yumcss/opentui` → terminal style objects                                | bun + @opentui   |
-| canvas | `src/canvas/app.ts`  | `yumcss/canvas` → effect-ui-canvas style objects                         | node + Skia      |
+| canvas | `src/canvas/app.ts`  | `yumcss/canvas` → canvas paint format → `yumcss/canvas/konva`            | node + Konva     |
 
 The shared module is **typed against the preset** (`DesignStyleObject`) so a
 token typo fails at the single source, before any target sees it.
@@ -32,7 +32,8 @@ pnpm tui         # the terminal app (bun)
 
 The same `$blue-500` token renders as `rgb(49, 130, 206)` computed style on
 web AND native; corners `lg` is an 8px radius on both; and `pad: [4, 8]`
-expands per-side in all four targets (canvas: a 4px top / 8px left inset in
-its Yoga layout). Native, TUI and canvas resolve the shared `_dark` status
+expands per-side in all four targets (canvas: `layout.paddingTop` 4 and
+`layout.paddingLeft` 8 in the paint format, which the Konva scene applies
+itself, since Konva has no layout engine). Native, TUI and canvas resolve the shared `_dark` status
 condition at runtime; the web inline-style example uses the
 base status because React `style` cannot represent nested selectors.
