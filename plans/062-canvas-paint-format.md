@@ -81,8 +81,8 @@ css({ width: "120px", height: "40px", padding: "8px 16px", backgroundColor: "#3b
   the target's own precedence (a side always beat its pair) and documented a
   divergence from CSS; that divergence is gone.
 - **Colours as authored, not normalised.** Every canvas `fillStyle` parses CSS
-  colours, so a string is the common denominator (Konva, Leafer, effect-ui-canvas
-  take strings; Pixi's `Color` parses them). Normalising to `rgba()` would
+  colours, so a string is the common denominator (Konva and Leafer take
+  strings; Pixi's `Color` parses them). Normalising to `rgba()` would
   mean a CSS colour parser in the runtime (names, `hsl`, `hwb`, `lab`,
   `oklch`…), several KB, for the one renderer path that needs it. Instead an
   adapter whose library parses fewer forms rejects the rest: Konva parses
@@ -106,8 +106,8 @@ css({ width: "120px", height: "40px", padding: "8px 16px", backgroundColor: "#3b
   `{ px }`). The canvas backend gives the engine a `combine` that merges only
   `layout`, `hover`, `active` key by key.
 - **Layout apart, in Yoga's terms.** Libraries without a layout engine
-  (Konva) reject or hand it to one; Yoga-based stacks (effect-ui-canvas,
-  `@pixi/layout`) take it as is; flow-based ones (Leafer) map it.
+  (Konva) reject or hand it to one; Yoga-based stacks (`@pixi/layout`,
+  React Native-style renderers) take it as is; flow-based ones (Leafer) map it.
 - **States paint-only.** A state never moves anything, so a renderer repaints
   only the element; this is also what every renderer can express without
   re-running layout.
