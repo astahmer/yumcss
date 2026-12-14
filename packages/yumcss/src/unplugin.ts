@@ -135,7 +135,10 @@ export const yumcssUnpluginCss = createUnplugin((options: YumCSSUnpluginCssOptio
 		load: (id: string) => string | null;
 		loadInclude: (id: string) => boolean;
 		watchChange: (id: string) => void;
-		vite: { handleHotUpdate(ctx: HmrContext): ModuleNode[] | undefined };
+		vite: {
+			configResolved(config: { command?: "build" | "serve"; root: string }): void;
+			handleHotUpdate(ctx: HmrContext): ModuleNode[] | undefined;
+		};
 		webpack?: (compiler: unknown) => void;
 	} = {
 		name: core.name,
@@ -189,6 +192,9 @@ export const yumcssUnpluginCss = createUnplugin((options: YumCSSUnpluginCssOptio
 			});
 		},
 		vite: {
+			configResolved(config) {
+				core.configResolved(config);
+			},
 			handleHotUpdate(ctx: HmrContext) {
 				if (!core.isScanned(ctx.file)) return;
 				core.invalidate(ctx.file);
