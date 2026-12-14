@@ -110,7 +110,7 @@ export interface YumCSSExtractViteOptions {
 	 * shapes keep the `css.props(css.vars(...))` fallback.
 	 */
 	transformDynamicClassName?: boolean;
-	/** Directory scanned for css() calls. Defaults to process.cwd(). */
+	/** Directory scanned for css() calls. Defaults to Vite's resolved `root`. */
 	root?: string;
 	/** Package specifiers or artifact paths exposing yumcss.lib.json files. */
 	libraries?: readonly string[];
@@ -351,7 +351,6 @@ const loadCssFactory = async ({
  * application code should pass `createCss(preset)` or `createDesignCss(preset)`.
  */
 export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractViteOptions = {}) {
-	const root = options.root ?? process.cwd();
 	const metadata = readCssFactoryMetadata(input);
 	const inputPreset = metadata?.preset ?? input;
 	if (!isCssExtractorPreset(inputPreset)) {
@@ -365,7 +364,7 @@ export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractVit
 	const initialOptions = { ...factoryOptions(metadata), ...options };
 	let libraryArtifacts: readonly YumCSSLibArtifact[] = [];
 	let core = createCssExtractorPluginCore(activePreset, initialOptions, libraryArtifacts);
-	let resolvedConfig: { command?: "build" | "serve" } | undefined;
+	let resolvedConfig: { command?: "build" | "serve"; root: string } | undefined;
 	let isSsrBuild = false;
 	const compositionModules = new Map<string, ReadonlySet<CssFactoryKind>>();
 	const compositionConsumers = new Map<string, Set<string>>();
@@ -486,7 +485,7 @@ export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractVit
 			const effectiveOptions = { ...factoryOptions(activeMetadata), ...options };
 			libraryArtifacts = await loadLibraryArtifacts({
 				libraries: options.libraries,
-				root,
+				root: options.root ?? resolvedConfig?.root ?? process.cwd(),
 				preset: activePreset,
 				options: effectiveOptions,
 				resolver: this,

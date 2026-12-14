@@ -13,7 +13,8 @@ interface CssSourceWorkspaceEntry {
 }
 
 export interface CssSourceWorkspace {
-	files(): string[];
+	/** Every scanned source file under `root`. */
+	files(root: string): string[];
 	isScanned(file: string): boolean;
 	scan(file: string): CssSourceWorkspaceEntry;
 	isFresh(files: string[], cachedFiles: string[]): boolean;
@@ -23,7 +24,6 @@ export interface CssSourceWorkspace {
 }
 
 export interface CssSourceWorkspaceOptions {
-	readonly root: string;
 	readonly include: readonly RegExp[];
 	readonly exclude: readonly RegExp[];
 	readonly matchers: Array<string | RegExp>;
@@ -50,13 +50,10 @@ class NodeCssSourceWorkspace implements CssSourceWorkspace {
 		);
 	}
 
-	files(dir = this.options.root, acc: string[] = []): string[] {
-		acc.push(
-			...this.sourceWorkspace
-				.files(["**/*"], dir, { includeUnsupported: true })
-				.filter((path) => this.isScanned(path)),
-		);
-		return acc;
+	files(root: string): string[] {
+		return this.sourceWorkspace
+			.files(["**/*"], root, { includeUnsupported: true })
+			.filter((path) => this.isScanned(path));
 	}
 
 	scan(file: string): CssSourceWorkspaceEntry {

@@ -27,6 +27,7 @@ import { escapeIdentifier } from "../src/css/hash.ts";
 import { createCss } from "../src/css/create-css.ts";
 import { createDesignCss } from "../src/design/index.ts";
 import { defaultPreset } from "../src/preset/default.ts";
+import { yumcssUnpluginCss } from "../src/unplugin.ts";
 import { yumcssExtractVite } from "../src/vite/css.ts";
 import { createCssExtractorPluginCore } from "../src/vite/css-core.ts";
 import { createYumCSSEngineContext } from "../src/vite/engine-context.ts";
@@ -490,6 +491,74 @@ export const excluded = dss.class({ color: "#0000ff" });`,
 			expect(css).toContain("color:#ff0000");
 			expect(css).not.toContain("color:#0000ff");
 		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	test.each([
+		["yumcssExtractVite", () => yumcssExtractVite(createDesignCss(examplePreset))],
+		["yumcssUnpluginCss.vite", () => yumcssUnpluginCss.vite({ preset: examplePreset })],
+	])("%s SSR build scans Vite's root, not the process working directory", async (_, plugin) => {
+		const dir = realpathSync(mkdtempSync(join(tmpdir(), "yumcss-vite-root-")));
+		const app = join(dir, "app");
+		const previousCwd = process.cwd();
+		try {
+			mkdirSync(join(app, "src"), { recursive: true });
+			mkdirSync(join(app, "node_modules/@yumcss"), { recursive: true });
+			symlinkSync(PACKAGE_ROOT, join(app, "node_modules/yumcss"), "dir");
+			symlinkSync(
+				resolve(PACKAGE_ROOT, "../../examples/yumcss-example-preset"),
+				join(app, "node_modules/@yumcss/example-preset"),
+				"dir",
+			);
+			writeFileSync(join(app, "src/design.ts"), DESIGN_SOURCE);
+			writeFileSync(
+				join(app, "src/app.ts"),
+				`import { dss } from "./design";
+import "yumcss:css";
+export const app = dss.class({ color: "#ff0000" });`,
+			);
+			// A sibling project authored against another preset: its styles are
+			// invalid for this one and must never reach this app's stylesheet.
+			mkdirSync(join(dir, "sibling"), { recursive: true });
+			writeFileSync(join(dir, "sibling/design.ts"), DESIGN_SOURCE);
+			writeFileSync(
+				join(dir, "sibling/card.ts"),
+				`import { dss } from "./design";
+export const card = dss.class({ color: "#0000ff", paddingInline: { base: "4px" } });`,
+			);
+			process.chdir(dir);
+
+			const result = await build({
+				root: app,
+				configFile: false,
+				plugins: [plugin()],
+				logLevel: "silent",
+				build: {
+					ssr: join(app, "src/app.ts"),
+					ssrEmitAssets: true,
+					write: false,
+					minify: false,
+					cssMinify: false,
+				},
+			});
+			const output = (
+				Array.isArray(result) ? result : "output" in result ? result.output : []
+			) as Array<{
+				type: (typeof RollupOutputKind)[keyof typeof RollupOutputKind];
+				fileName: string;
+				source?: string | Uint8Array;
+			}>;
+			const css = output
+				.filter((chunk) => chunk.type === RollupOutputKind.Asset && chunk.fileName.endsWith(".css"))
+				.map((chunk) => chunk.source?.toString() ?? "")
+				.join("\n");
+
+			expect(css).toContain("color:#ff0000");
+			expect(css).not.toContain("color:#0000ff");
+			expect(css).not.toContain("padding-inline");
+		} finally {
+			process.chdir(previousCwd);
 			rmSync(dir, { recursive: true, force: true });
 		}
 	});

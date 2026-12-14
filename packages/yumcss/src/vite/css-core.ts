@@ -30,8 +30,11 @@ import { SOURCE_SCANNER_SERVICE } from "../source-scanner.ts";
 export type { CssExtractorPreset };
 
 export interface CssExtractorCore {
-	/** Vite hook: capture the command so closeBundle only runs on builds. */
-	configResolved(config: { command?: "build" | "serve" }): void;
+	/**
+	 * Vite hook: capture the command so closeBundle only runs on builds, and
+	 * adopt the host's resolved root unless `options.root` pins one.
+	 */
+	configResolved(config: { command?: "build" | "serve"; root: string }): void;
 	/** Build-only: inline route critical chunks into configured HTML entries. */
 	closeBundle(sourceFiles?: Array<string>): void;
 	name: string;
@@ -217,12 +220,13 @@ export function createCssExtractorPluginCore(
 	// The `.css` suffix makes vite's CSS pipeline (and its dev injection)
 	// treat the virtual module as stylesheet, not JavaScript.
 	const resolvedVirtualId = `\0${virtualId}.css`;
-	const root = options.root ?? process.cwd();
+	// Hosts without a resolved config (webpack) scan the working directory;
+	// Vite replaces it with its own root in configResolved.
+	let root = options.root ?? process.cwd();
 	const include = options.include ?? [/\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/];
 	const exclude = options.exclude ?? [/node_modules/, /(^|\/)dist(\/|$)/, /\.git/];
 	const sourceWorkspace = createSourceWorkspace();
 	const workspace = createCssSourceWorkspace({
-		root,
 		include,
 		exclude,
 		matchers,
@@ -285,7 +289,7 @@ export function createCssExtractorPluginCore(
 	};
 
 	/** Render the full single-sheet body (default mode / debug manifest). */
-	const collectBody = (files: Array<string> = workspace.files()): string => {
+	const collectBody = (files: Array<string> = workspace.files(root)): string => {
 		const scannedFiles = files.filter((file) => workspace.isScanned(file));
 		if (bodyCache !== undefined && workspace.isFresh(scannedFiles, bodyCache.files))
 			return bodyCache.value;
@@ -353,7 +357,7 @@ export function createCssExtractorPluginCore(
 	};
 
 	/** Re-scan changed files and return a fresh stylesheet with every rule. */
-	const collect = (files: Array<string> = workspace.files()) => {
+	const collect = (files: Array<string> = workspace.files(root)) => {
 		const sheet = createStylesheet(
 			preset,
 			{ className, namespace, tokenVariableNames: options.tokenVariableNames },
@@ -430,7 +434,7 @@ export function createCssExtractorPluginCore(
 	 * preset-derived and identical everywhere -> common chunk.
 	 */
 	const collectSplit = (
-		files: Array<string> = workspace.files(),
+		files: Array<string> = workspace.files(root),
 	): { common: string; routes: Map<string, string> } => {
 		const scannedFiles = files.filter((file) => workspace.isScanned(file));
 		if (splitCache !== undefined && workspace.isFresh(scannedFiles, splitCache.files))
@@ -544,6 +548,7 @@ export function createCssExtractorPluginCore(
 		name: "yumcss:extract-css",
 		configResolved(config) {
 			command = config.command;
+			root = options.root ?? config.root;
 		},
 		closeBundle(sourceFiles?: Array<string>) {
 			if (!isBuild()) return;
@@ -592,7 +597,7 @@ ${split.routes.get(route.name) ?? ""}`;
 			const isStylesheet =
 				id === resolvedVirtualId ||
 				(routes.length > 0 && id.startsWith(`\0${virtualId}.css?route=`));
-			return this.loadForFiles(id, isStylesheet ? workspace.files() : []);
+			return this.loadForFiles(id, isStylesheet ? workspace.files(root) : []);
 		},
 		loadForFiles(id: string, sourceFiles: Array<string>) {
 			const runtime = runtimePruner.load(id);
