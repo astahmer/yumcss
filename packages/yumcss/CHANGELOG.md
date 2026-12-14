@@ -1,5 +1,11 @@
 # yumcss
 
+## 0.2.1
+
+### Patch Changes
+
+- [#9](https://github.com/astahmer/yumcss/pull/9) [`5f6ec75`](https://github.com/astahmer/yumcss/commit/5f6ec750eb0235fc0731ababf5d29e11ac3f8c71) Thanks [@neolectron](https://github.com/neolectron)! - `yumcssExtractVite` and `yumcssUnpluginCss.vite` now scan Vite's resolved `root` instead of `process.cwd()` when `root` is not set. Builds started from another folder (for example a monorepo root) no longer pick up unrelated projects' `css()` calls and fail with `Unknown condition`.
+
 ## 0.2.0
 
 ### Minor Changes
