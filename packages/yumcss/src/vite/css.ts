@@ -510,6 +510,7 @@ export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractVit
 			id: string,
 		) {
 			const missingMode = options.onMissingExtraction ?? "warn";
+			const emitWarn = this?.warn?.bind(this) ?? console.warn;
 			const missingMessages: string[] = [];
 			const warn = (message: string) => {
 				if (missingMode === "off") return;
@@ -517,14 +518,14 @@ export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractVit
 					missingMessages.push(message);
 					return;
 				}
-				(this?.warn?.bind(this) ?? console.warn)(message);
+				emitWarn(message);
 			};
 			const finish = <T>(result: T): T => {
 				if (missingMessages.length === 0) return result;
 				throw new Error(
 					`yumcss: ${missingMessages.length} css.class call site(s) cannot be extracted and will render unstyled:\n` +
 						`${missingMessages.map((message) => `  ${message}`).join("\n")}\n` +
-						'Pass the style object inline in the module that renders it, or set onMissingExtraction: "warn" / "off".',
+						'Use a literal object or an unmodified const from a relative import, or set onMissingExtraction: "warn" / "off".',
 				);
 			};
 			if (id.includes("node_modules")) return core.transform(code, id);
