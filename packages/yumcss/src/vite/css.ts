@@ -76,6 +76,14 @@ export interface YumCSSExtractViteOptions {
 	/** Files to scan, as regexes matched against the absolute path. */
 	include?: RegExp[];
 	/**
+	 * What a `css.class(...)` call whose arguments cannot be extracted does.
+	 * "warn" (default) prints one line per call site through Vite's logger,
+	 * "error" fails the build after listing every site in the file, "off" stays
+	 * silent. Non-extractable call sites produce a class name with no CSS rule, so
+	 * "error" is the safe choice for a monorepo that shares style objects.
+	 */
+	onMissingExtraction?: "warn" | "error" | "off";
+	/**
 	 * Opt-in per-route CSS splitting (plans/014 §2). Each file belongs to
 	 * the FIRST route whose `match` regex hits its absolute path; unmatched
 	 * files feed the common chunk. Atoms used by more than one route (and
@@ -501,7 +509,25 @@ export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractVit
 			code: string,
 			id: string,
 		) {
-			const warn = this?.warn?.bind(this) ?? console.warn;
+			const missingMode = options.onMissingExtraction ?? "warn";
+			const emitWarn = this?.warn?.bind(this) ?? console.warn;
+			const missingMessages: string[] = [];
+			const warn = (message: string) => {
+				if (missingMode === "off") return;
+				if (missingMode === "error") {
+					missingMessages.push(message);
+					return;
+				}
+				emitWarn(message);
+			};
+			const finish = <T>(result: T): T => {
+				if (missingMessages.length === 0) return result;
+				throw new Error(
+					`yumcss: ${missingMessages.length} css.class call site(s) cannot be extracted and will render unstyled:\n` +
+						`${missingMessages.map((message) => `  ${message}`).join("\n")}\n` +
+						'Use a literal object or an unmodified const from a relative import, or set onMissingExtraction: "warn" / "off".',
+				);
+			};
 			if (id.includes("node_modules")) return core.transform(code, id);
 			const kinds = findCssFactoryKinds(code, id);
 			const normalizedId = normalizeFilePath(id);
@@ -509,10 +535,10 @@ export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractVit
 			else compositionModules.set(normalizedId, kinds);
 			if (typeof this?.resolve === "function" && !id.includes("node_modules")) {
 				return registerCompositionConsumers(this, code, id).then(() =>
-					core.transform(code, id, warn),
+					finish(core.transform(code, id, warn)),
 				);
 			}
-			return core.transform(code, id, warn);
+			return finish(core.transform(code, id, warn));
 		},
 		configResolved(config: ResolvedConfig) {
 			resolvedConfig = config;

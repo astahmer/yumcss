@@ -299,6 +299,13 @@ We have not launched and have no production users or production data. Revisit th
 - Do not add backward-compatibility shims, legacy aliases, dual-read or dual-write paths, or data-preserving backfills unless the user explicitly asks for them.
 - Internal interfaces are not public compatibility contracts. Update their callers and tests atomically when they change.
 
+## Changeset bump policy
+
+- Default to `patch`, including for small features and new options:
+  `0.x.y` becomes `0.x.(y+1)`.
+- Use `minor` only for big changes: `0.x.y` becomes `0.(x+1).0`.
+- Never use `major` except for huge breaking changes or a big refactor.
+
 ## Product naming
 
 - Start YumCSS names from practical utility. Favor natural, balanced names
