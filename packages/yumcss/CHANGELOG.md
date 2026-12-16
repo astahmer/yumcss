@@ -1,5 +1,13 @@
 # yumcss
 
+## 0.2.2
+
+### Patch Changes
+
+- [`4b83fff`](https://github.com/astahmer/yumcss/commit/4b83ffffb90b79412fe1fe364279fd7e5c72f9a7) Thanks [@astahmer](https://github.com/astahmer)! - Fix imported literal style objects whose values reference same-module constants (spreads or template interpolation): their nested-rule properties now emit CSS and fold at build time instead of being silently dropped, and a spread marked static that cannot be evaluated keeps a residual instead of vanishing.
+
+- [#13](https://github.com/astahmer/yumcss/pull/13) [`dd56098`](https://github.com/astahmer/yumcss/commit/dd560986e5d59f3cb7e79e5220f5c97c260d8425) Thanks [@OzakIOne](https://github.com/OzakIOne)! - `yumcssExtractVite` takes `onMissingExtraction: "warn" | "error" | "off"` (default `"warn"`, the current behaviour). `"error"` fails the build after listing every `css.class(...)` call site in the file whose arguments cannot be extracted, instead of printing one warning line per site that is easy to lose in a build log. A non-extractable call site produces a class name with no CSS rule, so a monorepo that shares style objects across packages wants `"error"`.
+
 ## 0.2.1
 
 ### Patch Changes
