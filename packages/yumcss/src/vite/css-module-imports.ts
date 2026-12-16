@@ -2,7 +2,6 @@ import { dirname } from "node:path";
 import { NodeKind, VariableDeclarationKindTag } from "../ast-node-kind.ts";
 import { toOxcNode } from "../oxc-node.ts";
 import { SOURCE_SCANNER_SERVICE } from "../source-scanner.ts";
-import { evalLiteral } from "../tw/literal.ts";
 import { collectImportBindings } from "./cross-module-consts.ts";
 import type { CssSourceScanner } from "./css-extraction-contracts.ts";
 import { collectCssModuleConstants, type CssLiteralImports } from "./css-literal-scope.ts";
@@ -14,7 +13,6 @@ const exportedLiterals = (file: string, source: string, scanner: CssSourceScanne
 	const { program, errors } = SOURCE_SCANNER_SERVICE.parse({ file, source });
 	const values = new Map<string, unknown>();
 	if (errors.length > 0) return values;
-	const locals = new Map<string, unknown>();
 	const exports = new Map<string, string>();
 	for (const statement of program.body) {
 		const named = statement.type === NodeKind.ExportNamedDeclaration;
@@ -37,9 +35,6 @@ const exportedLiterals = (file: string, source: string, scanner: CssSourceScanne
 			continue;
 		for (const { id, init } of declaration.declarations) {
 			if (id.type !== NodeKind.Identifier || !init) continue;
-			const value = evalLiteral(init);
-			if (value === undefined) continue;
-			locals.set(id.name, value);
 			if (named) exports.set(id.name, id.name);
 		}
 	}
@@ -50,7 +45,8 @@ const exportedLiterals = (file: string, source: string, scanner: CssSourceScanne
 		scanner.findImports(source, file),
 	);
 	for (const [name, local] of exports) {
-		if (locals.has(local) && moduleConstants.has(local)) values.set(name, locals.get(local));
+		const constant = moduleConstants.get(local);
+		if (constant !== undefined) values.set(name, constant.value);
 	}
 	return values;
 };

@@ -143,8 +143,10 @@ const analyzeObject = (
 				: CSS_INLINE_UNKNOWN;
 			const staticSpread =
 				isNode(property.argument) && options.isStaticSpread?.(property.argument) === true;
-			if (staticSpread && (spreadValue === CSS_INLINE_UNKNOWN || !isPlainObject(spreadValue)))
+			if (staticSpread && (spreadValue === CSS_INLINE_UNKNOWN || !isPlainObject(spreadValue))) {
+				residuals.push({ code: CssInlineResidualCode.Spread, node: property });
 				continue;
+			}
 			if (!isPlainObject(spreadValue)) {
 				residuals.push({ code: CssInlineResidualCode.Spread, node: property });
 				continue;

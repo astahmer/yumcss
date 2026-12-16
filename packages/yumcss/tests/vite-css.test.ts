@@ -17,6 +17,11 @@ import { createYumCSSEngineContext } from "../src/vite/engine-context.ts";
 import { stackFoldVite } from "../src/vite/stack-fold.ts";
 import { createCssExtractionService, createCssSourceScanner } from "../src/vite/css-extract.ts";
 import {
+	analyzeCssInlineArguments,
+	CSS_INLINE_UNKNOWN,
+	CssInlineResidualCode,
+} from "../src/vite/css-inline-analysis.ts";
+import {
 	CssSourceScannerService,
 	findCssCarrierImportSources,
 } from "../src/vite/css-source-scanner.ts";
@@ -892,6 +897,65 @@ test("yumcssExtractVite emits and folds imported and exported responsive constan
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
+});
+
+test("yumcssExtractVite emits CSS for a nested rule spread of an imported literal object", () => {
+	const source = [
+		'import { css } from "./css"',
+		'import { breathing } from "./animations"',
+		'export const card = css.class({ color: "red", "&:hover": { ...breathing } })',
+	].join("\n");
+	const animations = [
+		'const duration = "1.4s"',
+		'const easing = { animationTimingFunction: "ease-in-out" } as const',
+		"export const breathing = { ...easing, animation: `pulse ${duration} ease-in-out infinite` } as const",
+	].join("\n");
+	const dir = makeProject({ "view.ts": source, "animations.ts": animations });
+	try {
+		const plugin = yumcssExtractVite(examplePreset, { root: dir, include: [/\.ts$/] });
+		const sheet = loadGenerated(plugin);
+		const transform = plugin.transform as (code: string, id: string) => { code: string } | null;
+		const result = transform(source, join(dir, "view.ts"));
+		expect(sheet).toContain("animation:pulse 1.4s ease-in-out infinite");
+		expect(sheet).toContain("animation-timing-function:ease-in-out");
+		expect(sheet).toContain(":hover");
+		expect(result?.code).not.toContain("css.class(");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("a spread marked static but not evaluable keeps a Spread residual", () => {
+	const analysis = analyzeCssInlineArguments(
+		[
+			{
+				type: "ObjectExpression",
+				properties: [
+					{
+						type: "Property",
+						kind: "init",
+						key: { type: "Identifier", name: "&:hover" },
+						value: {
+							type: "ObjectExpression",
+							properties: [
+								{
+									type: "SpreadElement",
+									argument: { type: "Identifier", name: "imported" },
+								},
+							],
+						},
+					},
+				],
+			},
+		],
+		{
+			evaluateStatic: () => CSS_INLINE_UNKNOWN,
+			isStaticSpread: () => true,
+		},
+	);
+	expect(analysis.residuals.map((residual) => residual.code)).toContain(
+		CssInlineResidualCode.Spread,
+	);
 });
 
 test("named exports and imported aliases refresh after the defining file changes", () => {
