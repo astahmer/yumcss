@@ -300,6 +300,21 @@ test("an open preset config accepts conditions nested in selectors", () => {
 	expect(css.class({ hoverFine: { "@starting-style": { opacity: 0 } } })).type.toBe<string>();
 });
 
+test("a record preset config accepts conditions nested in selectors", () => {
+	const config: Record<string, string | number> = {};
+	const preset = define.preset(
+		{ config, tokens: {} },
+		{
+			strict: false,
+			conditions: { _dark: ".dark &", md: "@media (min-width: 768px)" },
+			properties: { $all: true },
+		},
+	);
+	const css = createCss(preset);
+	expect(css.class({ md: { "&:hover": { color: "red" } } })).type.toBe<string>();
+	expect(css.class({ "&:hover": { md: { color: "red" } } })).type.toBe<string>();
+});
+
 test("closed presets accept nested selectors in conditions and @starting-style", () => {
 	const preset = define.preset(
 		{

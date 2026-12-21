@@ -657,7 +657,9 @@ type IsOpenStylePreset<TPreset extends TypedStylePreset> = TPreset["properties"]
 }
 	? [keyof TPreset["_config"]] extends [never]
 		? true
-		: false
+		: string extends keyof TPreset["_config"]
+			? true
+			: false
 	: false;
 
 export type TypedStyleObject<
