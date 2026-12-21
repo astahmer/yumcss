@@ -1,5 +1,11 @@
 # yumcss
 
+## 0.2.4
+
+### Patch Changes
+
+- [#16](https://github.com/astahmer/yumcss/pull/16) [`d6e51a1`](https://github.com/astahmer/yumcss/commit/d6e51a159ea2786ad968e66e998a617d9aea8e24) Thanks [@OzakIOne](https://github.com/OzakIOne)! - Fix typing for selectors and conditions nested inside each other on open and record-typed preset configs, and add `@starting-style` to `AnySelector`.
+
 ## 0.2.3
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
 	"name": "@yumcss/devtools",
-	"version": "0.2.3",
+	"version": "0.2.4",
 	"description": "Vite DevTools for inspecting YumCSS style programs and migrations",
 	"keywords": [
 		"css",
