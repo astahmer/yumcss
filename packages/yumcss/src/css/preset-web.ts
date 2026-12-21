@@ -1,14 +1,20 @@
 import { compareKeyframeStepNames, normalizeKeyframeStepName } from "./keyframes.ts";
 import { escapeIdentifier } from "./hash.ts";
+import { replaceParentSelector, splitSelectorList } from "./selector-list.ts";
+import { createConditionsBucket, parseCondition } from "./stylesheet-lowering.ts";
 import type {
+	AnyConditions,
 	PresetWeb,
 	PresetWebFontFace,
+	PresetWebGlobalStyleObject,
+	PresetWebGlobalValue,
 	PresetWebKeyframeBody,
 	PresetWebStyleObject,
 } from "../types/typings.ts";
 
 interface PresetWebRenderOptions {
 	readonly web: PresetWeb | undefined;
+	readonly conditions?: AnyConditions;
 	readonly resolveDeclarations: (property: string, value: string | number) => string;
 }
 
@@ -41,8 +47,193 @@ const renderDeclarations = (
 		})
 		.join(";");
 
+const isPlainRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+	typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isEmptyConditionValue = (value: string | string[] | undefined): boolean =>
+	value === undefined ||
+	(typeof value === "string"
+		? value.trim().length === 0
+		: value.every((part) => part.trim().length === 0));
+
+const resolveConditionStep = (
+	conditionKey: string,
+	conditions: AnyConditions,
+	activeConditions: readonly string[],
+): readonly string[] => {
+	const resolved = Object.hasOwn(conditions, conditionKey) ? conditions[conditionKey] : undefined;
+	if (isEmptyConditionValue(resolved)) return activeConditions;
+	return [...activeConditions, conditionKey];
+};
+
+const composeGlobalSelector = (
+	normalizedSelector: string,
+	conditionKeys: readonly string[],
+	conditions: AnyConditions,
+	label: string,
+): { readonly selector: string; readonly atRules: readonly string[] } => {
+	if (conditionKeys.length === 0) return { selector: normalizedSelector, atRules: [] };
+	const bucket = createConditionsBucket();
+	for (const conditionKey of conditionKeys) {
+		const resolved = Object.hasOwn(conditions, conditionKey) ? conditions[conditionKey]! : "";
+		const resolvedList = (Array.isArray(resolved) ? resolved : [resolved]).filter(
+			(part): part is string => Boolean(part),
+		);
+		for (const part of resolvedList) {
+			if (parseCondition(part, bucket) !== undefined)
+				throw new Error(
+					`yumcss: preset.web ${label} condition '${conditionKey}' has unsupported selector '${part}'`,
+				);
+		}
+	}
+	const composed = splitSelectorList(normalizedSelector)
+		.flatMap((baseSelector) => {
+			const withSelf = `${baseSelector}${bucket.selfSelectors.join("")}`;
+			const expanded = bucket.selectorLists.length
+				? bucket.selectorLists.reduce(
+						(selectors, list) =>
+							selectors.flatMap((parent) =>
+								splitSelectorList(list).map((selector) => replaceParentSelector(selector, parent)),
+							),
+						[withSelf],
+					)
+				: [withSelf];
+			return expanded.map((selector) => `${bucket.parentSelectors.join("")}${selector}`);
+		})
+		.join(", ");
+	return { selector: composed, atRules: bucket.atRules };
+};
+
+interface GlobalRuleBucket {
+	readonly conditionKeys: readonly string[];
+	readonly declarations: Map<string, string>;
+}
+
+const recordGlobalDeclaration = (
+	buckets: Map<string, GlobalRuleBucket>,
+	conditionKeys: readonly string[],
+	property: string,
+	value: string | number,
+	resolveDeclarations: PresetWebRenderOptions["resolveDeclarations"],
+	label: string,
+): void => {
+	if (typeof value === "number" && !Number.isFinite(value))
+		throw new Error(`yumcss: preset.web ${label} must be a CSS scalar`);
+	if (typeof value === "string") assertSafeCssText(value, label);
+	const bucketKey = conditionKeys.join("\u0000");
+	let bucket = buckets.get(bucketKey);
+	if (bucket === undefined) {
+		bucket = { conditionKeys, declarations: new Map() };
+		buckets.set(bucketKey, bucket);
+	}
+	bucket.declarations.set(property, resolveDeclarations(property, value));
+};
+
+const collectPropertyConditionValues = (
+	property: string,
+	valueMap: Readonly<Record<string, PresetWebGlobalValue>>,
+	activeConditions: readonly string[],
+	conditions: AnyConditions,
+	buckets: Map<string, GlobalRuleBucket>,
+	resolveDeclarations: PresetWebRenderOptions["resolveDeclarations"],
+	label: string,
+): void => {
+	for (const [conditionKey, conditionValue] of Object.entries(valueMap).toSorted(
+		([left], [right]) => left.localeCompare(right),
+	)) {
+		if (conditionValue === null || conditionValue === undefined) continue;
+		if (conditionKey !== "base" && !Object.hasOwn(conditions, conditionKey))
+			throw new Error(`yumcss: preset.web ${label} has unknown condition '${conditionKey}'`);
+		const nextConditions = resolveConditionStep(conditionKey, conditions, activeConditions);
+		const entryLabel = `${label}.${conditionKey}`;
+		if (typeof conditionValue === "string" || typeof conditionValue === "number") {
+			recordGlobalDeclaration(
+				buckets,
+				nextConditions,
+				property,
+				conditionValue,
+				resolveDeclarations,
+				entryLabel,
+			);
+			continue;
+		}
+		if (isPlainRecord(conditionValue)) {
+			collectPropertyConditionValues(
+				property,
+				conditionValue as Readonly<Record<string, PresetWebGlobalValue>>,
+				nextConditions,
+				conditions,
+				buckets,
+				resolveDeclarations,
+				entryLabel,
+			);
+			continue;
+		}
+		throw new Error(`yumcss: preset.web ${entryLabel} must be a CSS scalar`);
+	}
+};
+
+const collectGlobalStyle = (
+	style: PresetWebGlobalStyleObject,
+	activeConditions: readonly string[],
+	conditions: AnyConditions,
+	buckets: Map<string, GlobalRuleBucket>,
+	resolveDeclarations: PresetWebRenderOptions["resolveDeclarations"],
+	label: string,
+): void => {
+	for (const [key, value] of Object.entries(style).toSorted(([left], [right]) =>
+		left.localeCompare(right),
+	)) {
+		if (value === null || value === undefined) continue;
+		const isConditionBlock =
+			Object.hasOwn(conditions, key) || (key === "base" && isPlainRecord(value));
+		if (isConditionBlock) {
+			if (!isPlainRecord(value))
+				throw new Error(`yumcss: preset.web ${label}.${key} must be a style object`);
+			const nextConditions = resolveConditionStep(key, conditions, activeConditions);
+			collectGlobalStyle(
+				value as PresetWebGlobalStyleObject,
+				nextConditions,
+				conditions,
+				buckets,
+				resolveDeclarations,
+				`${label}.${key}`,
+			);
+			continue;
+		}
+		if (!isSafeDeclarationProperty(key))
+			throw new Error(`yumcss: preset.web ${label} has an invalid property '${key}'`);
+		const propLabel = `${label}.${key}`;
+		if (typeof value === "string" || typeof value === "number") {
+			recordGlobalDeclaration(
+				buckets,
+				activeConditions,
+				key,
+				value,
+				resolveDeclarations,
+				propLabel,
+			);
+			continue;
+		}
+		if (isPlainRecord(value)) {
+			collectPropertyConditionValues(
+				key,
+				value as Readonly<Record<string, PresetWebGlobalValue>>,
+				activeConditions,
+				conditions,
+				buckets,
+				resolveDeclarations,
+				propLabel,
+			);
+			continue;
+		}
+		throw new Error(`yumcss: preset.web ${propLabel} must be a CSS scalar`);
+	}
+};
+
 const renderGlobals = (
 	globals: NonNullable<PresetWeb["globals"]>,
+	conditions: AnyConditions,
 	resolveDeclarations: PresetWebRenderOptions["resolveDeclarations"],
 ): string[] =>
 	Object.entries(globals)
@@ -58,8 +249,35 @@ const renderGlobals = (
 				throw new Error(
 					`yumcss: preset.web globals selector '${selector}' must be a flat CSS selector`,
 				);
-			const declarations = renderDeclarations(style, resolveDeclarations, `globals.${selector}`);
-			return declarations.length === 0 ? [] : [`${normalizedSelector}{${declarations}}`];
+			const buckets = new Map<string, GlobalRuleBucket>();
+			collectGlobalStyle(
+				style,
+				[],
+				conditions,
+				buckets,
+				resolveDeclarations,
+				`globals.${selector}`,
+			);
+			return Array.from(buckets.entries())
+				.toSorted(([leftKey, left], [rightKey, right]) => {
+					const depth = left.conditionKeys.length - right.conditionKeys.length;
+					return depth !== 0 ? depth : leftKey.localeCompare(rightKey);
+				})
+				.flatMap(([, bucket]) => {
+					const declarations = Array.from(bucket.declarations.entries())
+						.toSorted(([left], [right]) => left.localeCompare(right))
+						.map(([, declaration]) => declaration)
+						.join(";");
+					if (declarations.length === 0) return [];
+					const composed = composeGlobalSelector(
+						normalizedSelector,
+						bucket.conditionKeys,
+						conditions,
+						`globals.${selector}`,
+					);
+					const baseRule = `${composed.selector}{${declarations}}`;
+					return [composed.atRules.reduce((rule, atRule) => `${atRule}{${rule}}`, baseRule)];
+				});
 		});
 
 const RESERVED_KEYFRAME_NAMES = new Set([
@@ -156,7 +374,11 @@ const renderFontFace = (label: string, fontFace: PresetWebFontFace): string => {
 	return `@font-face{${descriptors}}`;
 };
 
-export const renderPresetWeb = ({ web, resolveDeclarations }: PresetWebRenderOptions): string => {
+export const renderPresetWeb = ({
+	web,
+	conditions = {},
+	resolveDeclarations,
+}: PresetWebRenderOptions): string => {
 	if (web === undefined) return "";
 	const fontFaces = Object.entries(web.fontFaces ?? {})
 		.toSorted(([left], [right]) => left.localeCompare(right))
@@ -164,6 +386,6 @@ export const renderPresetWeb = ({ web, resolveDeclarations }: PresetWebRenderOpt
 	const keyframes = Object.entries(web.keyframes ?? {})
 		.toSorted(([left], [right]) => left.localeCompare(right))
 		.map(([name, body]) => renderKeyframe(name, body, resolveDeclarations));
-	const globals = renderGlobals(web.globals ?? {}, resolveDeclarations);
+	const globals = renderGlobals(web.globals ?? {}, conditions, resolveDeclarations);
 	return [...fontFaces, ...keyframes, ...globals].join("\n");
 };

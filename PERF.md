@@ -12,7 +12,7 @@ These are the repo-owned package, example-app, and public-API records.
 
 | Workload                              | Instantiations | Memory (KiB) | Check (s) |
 | ------------------------------------- | -------------: | -----------: | --------: |
-| package (2026-10-08)                  |        770,211 |      417,451 |     0.342 |
+| package (2026-12-21)                  |        871,924 |      478,485 |     0.578 |
 | example app (2026-10-08)              |        246,812 |      377,642 |     0.222 |
 | API css.real-world.usage (2026-10-08) |        127,853 |       95,004 |     0.134 |
 | API app (2026-10-08)                  |         75,435 |       93,809 |     0.048 |
@@ -278,19 +278,20 @@ Lower is smaller. Sizes are decimal KB (1 KB = 1,000 bytes); exact byte values r
 |   26 | all (createUnsafeCss+tw+cx)                       | runtime                   |         24.71 |      9.17 |
 |   27 | createCss(defaultPreset)                          | preset-bound default      |         27.67 |      9.87 |
 |   28 | createCss(fixturePreset)                          | preset-bound full catalog |         30.98 |     10.92 |
-|   29 | createCss(shadcnPreset)                           | preset-bound shadcn       |         33.19 |     11.19 |
-|   30 | yumcss/react-native createDesignCss + cx          | runtime                   |         33.78 |     11.29 |
-|   31 | stylesheet generator (build-time only)            | build-time only           |         31.27 |     11.40 |
-|   32 | yumcss/opentui createDesignCss + cx               | runtime                   |         34.46 |     11.53 |
-|   33 | createCss(fixturePreset) + tw()                   | preset-bound full catalog |         35.22 |     12.30 |
-|   34 | createDesignCss(fixturePreset), fallback          | runtime                   |         39.09 |     13.34 |
-|   35 | createCss(fixturePreset) + cx()                   | preset-bound full catalog |         38.48 |     13.77 |
-|   36 | createCss(pandaPreset)                            | preset-bound panda        |         48.00 |     13.98 |
-|   37 | createCss(tailwindPreset)                         | preset-bound tailwind     |         43.88 |     14.37 |
-|   38 | createCss(chakraPreset)                           | preset-bound chakra       |         54.74 |     15.02 |
-|   39 | createCss(fixturePreset) + tw() + cx()            | preset-bound full catalog |         42.72 |     15.08 |
-|   40 | yumcss/canvas createDesignCss + cx                | runtime                   |         44.40 |     15.19 |
-|   41 | createRuntimeCss(preset), live sheet              | live sheet                |         43.41 |     15.83 |
+|   29 | yumcss/canvas/konva createCss + toNative          | runtime                   |         31.07 |     11.17 |
+|   30 | createCss(shadcnPreset)                           | preset-bound shadcn       |         33.19 |     11.19 |
+|   31 | yumcss/react-native createDesignCss + cx          | runtime                   |         33.78 |     11.29 |
+|   32 | yumcss/opentui createDesignCss + cx               | runtime                   |         34.46 |     11.54 |
+|   33 | stylesheet generator (build-time only)            | build-time only           |         33.74 |     12.06 |
+|   34 | createCss(fixturePreset) + tw()                   | preset-bound full catalog |         35.22 |     12.30 |
+|   35 | createDesignCss(fixturePreset), fallback          | runtime                   |         39.09 |     13.34 |
+|   36 | createCss(fixturePreset) + cx()                   | preset-bound full catalog |         38.48 |     13.77 |
+|   37 | createCss(pandaPreset)                            | preset-bound panda        |         48.00 |     13.98 |
+|   38 | createCss(tailwindPreset)                         | preset-bound tailwind     |         43.88 |     14.37 |
+|   39 | createCss(chakraPreset)                           | preset-bound chakra       |         54.74 |     15.02 |
+|   40 | createCss(fixturePreset) + tw() + cx()            | preset-bound full catalog |         42.72 |     15.08 |
+|   41 | yumcss/canvas createDesignCss + cx                | runtime                   |         44.40 |     15.19 |
+|   42 | createRuntimeCss(preset), live sheet              | live sheet                |         43.41 |     15.83 |
 
 ## Generated Tailwind metadata size
 

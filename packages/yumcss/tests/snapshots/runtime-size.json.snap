@@ -9,7 +9,7 @@
   },
   "createCss(csstypePreset)": {
     "min": 21156,
-    "gz": 7676
+    "gz": 7675
   },
   "createCss(tailwindPreset)": {
     "min": 43878,
@@ -17,11 +17,11 @@
   },
   "createCss(chakraPreset)": {
     "min": 54737,
-    "gz": 15017
+    "gz": 15018
   },
   "createCss(shadcnPreset)": {
     "min": 33188,
-    "gz": 11188
+    "gz": 11186
   },
   "createCss(pandaPreset)": {
     "min": 47995,
@@ -29,15 +29,15 @@
   },
   "createCss(defaultPreset)": {
     "min": 27669,
-    "gz": 9871
+    "gz": 9870
   },
   "createCss(fixturePreset)": {
     "min": 30980,
-    "gz": 10916
+    "gz": 10915
   },
   "createDesignCss(fixturePreset), fallback": {
     "min": 39094,
-    "gz": 13338
+    "gz": 13340
   },
   "createCss(fixturePreset) + tw()": {
     "min": 35224,
@@ -45,11 +45,11 @@
   },
   "createCss(fixturePreset) + cx()": {
     "min": 38481,
-    "gz": 13768
+    "gz": 13767
   },
   "createCss(fixturePreset) + tw() + cx()": {
     "min": 42716,
-    "gz": 15084
+    "gz": 15082
   },
   "createUnsafeCss(), fallback": {
     "min": 12977,
@@ -133,15 +133,15 @@
   },
   "yumcss/react-native createDesignCss + cx": {
     "min": 33776,
-    "gz": 11285
+    "gz": 11291
   },
   "yumcss/opentui createDesignCss + cx": {
     "min": 34464,
-    "gz": 11534
+    "gz": 11537
   },
   "yumcss/canvas createDesignCss + cx": {
     "min": 44398,
-    "gz": 15188
+    "gz": 15190
   },
   "yumcss/canvas createCss + cx": {
     "min": 21805,
@@ -152,8 +152,8 @@
     "gz": 11171
   },
   "stylesheet generator (build-time only)": {
-    "min": 31272,
-    "gz": 11399
+    "min": 33736,
+    "gz": 12063
   },
   "unsafe css subpath only": {
     "min": 12985,

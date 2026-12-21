@@ -276,6 +276,59 @@ test("an open preset config keeps arbitrary CSS properties typed", () => {
 	expect(permissive.class({ padingBlock: "8px", color: "acent" })).type.toBe<string>();
 });
 
+test("an open preset config accepts conditions nested in selectors", () => {
+	const preset = define.preset(
+		{ config: {} as AnyCssConfig, tokens: {} },
+		{
+			strict: false,
+			conditions: {
+				_dark: ".dark &",
+				md: "@media (min-width: 768px)",
+				hoverFine: "@media (hover: hover) and (pointer: fine)",
+			},
+			properties: { $all: true },
+		},
+	);
+	const css = createCss(preset);
+	expect(css.class({ md: { "&:hover": { color: "red" } } })).type.toBe<string>();
+	expect(css.class({ hoverFine: { "&:hover": { color: "fg" } } })).type.toBe<string>();
+	expect(css.class({ "&:hover": { md: { color: "red" } } })).type.toBe<string>();
+	expect(
+		css.class({ "&:hover": { _dark: { "& svg": { md: { opacity: 0.5 } } } } }),
+	).type.toBe<string>();
+	expect(css.class({ "@starting-style": { opacity: 0 } })).type.toBe<string>();
+	expect(css.class({ hoverFine: { "@starting-style": { opacity: 0 } } })).type.toBe<string>();
+});
+
+test("closed presets accept nested selectors in conditions and @starting-style", () => {
+	const preset = define.preset(
+		{
+			config: {} as { color?: string; opacity?: number },
+			tokens: { colors: { fg: "#111" } },
+		},
+		{
+			conditions: { hoverFine: "@media (hover: hover) and (pointer: fine)" },
+			properties: { $all: true, color: { $tokens: "colors" } },
+		},
+	);
+	const css = createCss(preset);
+	expect(css.class({ hoverFine: { "&:hover": { color: "fg" } } })).type.toBe<string>();
+	expect(css.class({ "@starting-style": { opacity: 0 } })).type.toBe<string>();
+	expect(css.class({ hoverFine: { "@starting-style": { opacity: 0 } } })).type.toBe<string>();
+	css.class({
+		hoverFine: {
+			"&:hover": {
+				// @ts-expect-error not assignable
+				color: "missing",
+			},
+		},
+	});
+	css.class({
+		// @ts-expect-error Object literal may only specify known properties
+		"@starting-styles": { opacity: 0 },
+	});
+});
+
 test("semantic token references are checked against the supplied catalog", () => {
 	const tokens = define.tokens({
 		colors: {

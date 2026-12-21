@@ -104,7 +104,7 @@ test("preset-bound style surfaces reserve colorPalette without configured palett
 	});
 	noPaletteCss.class({
 		_dark: {
-			// @ts-expect-error may only specify known properties
+			// @ts-expect-error not assignable
 			colorPalette: "brand",
 		},
 	});

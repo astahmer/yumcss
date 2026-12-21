@@ -84,3 +84,72 @@ test("define.preset preserves the typed build-time web contract", () => {
 		web: { globals: { ":root": { color: "$brand" } } },
 	});
 });
+
+test("define.preset types condition maps and condition blocks inside web globals", () => {
+	const theme = define.theme({
+		config: {} as { color?: string; width?: string; padding?: string },
+		tokens: {
+			colors: { $brand: "#2563eb" },
+			spacing: { $space: "1rem" },
+		},
+	});
+	const presetOptions = {
+		conditions: define.conditions({
+			_dark: ".dark &",
+			coarse: "@media (pointer: coarse)",
+		}),
+		properties: define.properties({
+			$all: true,
+			color: { $tokens: "colors" },
+			padding: { $tokens: "spacing" },
+		}),
+	};
+
+	const conditionalPreset = define.preset(theme, presetOptions, {
+		globals: {
+			'input[type="checkbox"]': {
+				width: { base: "16px", coarse: "24px" },
+				color: { _dark: "$brand" },
+				_dark: {
+					color: "$brand",
+					coarse: { width: "24px" },
+				},
+			},
+		},
+	});
+
+	expect(conditionalPreset.web?.globals?.['input[type="checkbox"]']?.width).type.toBe<
+		{ readonly base: "16px"; readonly coarse: "24px" } | undefined
+	>();
+
+	define.preset(theme, presetOptions, {
+		globals: {
+			'input[type="checkbox"]': {
+				color: {
+					// @ts-expect-error not assignable to type
+					_dark: "$missing",
+				},
+			},
+		},
+	});
+	define.preset(theme, presetOptions, {
+		globals: {
+			'input[type="checkbox"]': {
+				color: {
+					// @ts-expect-error does not exist in type
+					unknownCond: "$brand",
+				},
+			},
+		},
+	});
+	define.preset(theme, presetOptions, {
+		globals: {
+			'input[type="checkbox"]': {
+				_dark: {
+					// @ts-expect-error not assignable to type
+					color: "$missing",
+				},
+			},
+		},
+	});
+});

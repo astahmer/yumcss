@@ -6,6 +6,7 @@ import type {
 	CssPreset,
 	DefinePresetOptions,
 	PresetWeb,
+	PresetWebGlobalStyleObject,
 	PresetWebStyleObject,
 	PresetWebValue,
 	TokenCatalog,
@@ -71,12 +72,67 @@ type TypedPresetWebStyleObject<
 	readonly [Condition in Extract<keyof TPreset["conditions"], string>]?: never;
 };
 
+type PresetWebConditionNames<
+	TConfig extends object,
+	TTokens extends AnyTokens,
+	TPreset extends PresetDefinition<TConfig, TTokens>,
+> = Extract<keyof TPreset["conditions"], string>;
+
+type ConditionalGlobalValue<TValue, TConds extends string> =
+	| TValue
+	| {
+			readonly [Condition in TConds]?:
+				| TValue
+				| {
+						readonly [NestedCondition in TConds]?: TValue;
+				  };
+	  };
+
+type PresetWebConditionalValue<TValue, TConds extends string> = [TConds] extends [never]
+	? TValue
+	: ConditionalGlobalValue<TValue, TConds | "base">;
+
+type TypedPresetWebGlobalDeclarations<
+	TConfig extends object,
+	TTokens extends AnyTokens,
+	TPreset extends PresetDefinition<TConfig, TTokens>,
+	TConds extends string,
+> = PresetWebGlobalStyleObject & {
+	readonly [
+		Property in PresetWebPropertyNames<TConfig, TTokens, TPreset>
+	]?: PresetWebConditionalValue<
+		PresetWebDeclarationValue<
+			TypedStyleObject<PresetWebStylePreset<TConfig, TTokens, TPreset>>,
+			Property
+		>,
+		TConds
+	>;
+};
+
+type NestedPresetWebGlobal<TDecls, TConds extends string> = TDecls & {
+	readonly [Condition in TConds]?: TDecls & {
+		readonly [NestedCondition in TConds]?: TDecls;
+	};
+};
+
+type TypedPresetWebGlobalStyleObject<
+	TConfig extends object,
+	TTokens extends AnyTokens,
+	TPreset extends PresetDefinition<TConfig, TTokens>,
+	TConds extends string = PresetWebConditionNames<TConfig, TTokens, TPreset>,
+> = NestedPresetWebGlobal<
+	TypedPresetWebGlobalDeclarations<TConfig, TTokens, TPreset, TConds>,
+	TConds
+>;
+
 type TypedPresetWeb<
 	TConfig extends object,
 	TTokens extends AnyTokens,
 	TPreset extends PresetDefinition<TConfig, TTokens>,
 > = Omit<PresetWeb, "globals" | "keyframes"> & {
-	readonly globals?: Readonly<Record<string, TypedPresetWebStyleObject<TConfig, TTokens, TPreset>>>;
+	readonly globals?: Readonly<
+		Record<string, TypedPresetWebGlobalStyleObject<TConfig, TTokens, TPreset>>
+	>;
 	readonly keyframes?: Readonly<
 		Record<string, Readonly<Record<string, TypedPresetWebStyleObject<TConfig, TTokens, TPreset>>>>
 	>;

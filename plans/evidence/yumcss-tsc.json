@@ -7,13 +7,13 @@
     "platform": "darwin",
     "arch": "arm64"
   },
-  "updatedAt": "2026-10-08",
+  "updatedAt": "2026-12-21",
   "metrics": {
-    "files": 829,
-    "instantiations": 770211,
-    "memoryUsedKiB": 417451,
-    "checkTimeSeconds": 0.342,
-    "totalTimeSeconds": 0.435
+    "files": 864,
+    "instantiations": 871924,
+    "memoryUsedKiB": 478485,
+    "checkTimeSeconds": 0.578,
+    "totalTimeSeconds": 0.69
   },
   "tolerances": {
     "instantiations": 0.1,

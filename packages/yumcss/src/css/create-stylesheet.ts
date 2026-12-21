@@ -484,6 +484,7 @@ export const createStylesheet = (
 	const web = (): string =>
 		(presetWebCache ??= renderPresetWeb({
 			web: preset.web,
+			conditions: preset.conditions,
 			resolveDeclarations: resolvePresetWebDeclarations,
 		}));
 
