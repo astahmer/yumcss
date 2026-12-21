@@ -116,4 +116,22 @@ describe("preset.web", () => {
 
 		expect(() => createStylesheet(broadPreset).gen.web()).toThrow("flat CSS selector");
 	});
+	test("conditional globals go through conditional cssVariables read by a flat global", () => {
+		const touchPreset = define.preset(
+			{ config: {}, tokens: {} },
+			{
+				conditions: { coarse: "@media (pointer: coarse)" },
+				properties: { $all: true },
+				cssVariables: { "touch-check-size": { base: "auto", coarse: "24px" } },
+			},
+			{ globals: { 'input[type="checkbox"]': { width: "var(--touch-check-size)" } } },
+		);
+		const sheet = createStylesheet(touchPreset);
+
+		expect(sheet.gen.web()).toBe('input[type="checkbox"]{width:var(--touch-check-size)}');
+		expect(sheet.gen.tokens()).toContain(":root {--touch-check-size: auto;}");
+		expect(sheet.gen.tokens()).toContain(
+			"@media (pointer: coarse){:root {--touch-check-size: 24px;}}",
+		);
+	});
 });

@@ -605,6 +605,20 @@ type PresetStyleSuggestionNames<TPreset extends TypedStylePreset> =
 
 declare const ErrorSymbol: unique symbol;
 
+interface OpenStyleRecord<TValue, TConds extends string, TPalette> {
+	[PropName: string]:
+		| ConditionalValue<TValue, TConds>
+		| (OpenStyleRecord<TValue, TConds, TPalette> & TPalette)
+		| undefined;
+}
+
+type OpenStyleObject<TValue, TConds extends string, TPalette> = OpenStyleRecord<
+	TValue,
+	TConds,
+	TPalette
+> &
+	TPalette;
+
 /**
  * Preset-aware style object accepted by `createCss(preset)`.
  *
@@ -630,39 +644,65 @@ declare const ErrorSymbol: unique symbol;
  * @category styling
  * @since 0.1.0
  */
+type IsOpenStylePreset<TPreset extends TypedStylePreset> = TPreset["properties"] extends {
+	$all: true;
+}
+	? [keyof TPreset["_config"]] extends [never]
+		? true
+		: string extends keyof TPreset["_config"]
+			? true
+			: false
+	: false;
+
 export type TypedStyleObject<
 	TPreset extends TypedStylePreset,
 	TConds extends string = ThemeConds<TPreset>,
-> = Nested<
-	{
-		[PropName in PresetStylePropertyNames<TPreset>]?: PropName extends "colorPalette"
-			? ConditionalValue<ColorPaletteNames<TPreset>, TConds>
-			: PropName extends ConfigPropertyNames<TPreset["_config"]>
-				? PropName extends keyof TPreset["properties"]
-					? ConditionalValue<
-							PropValue<
-								TPreset["_config"],
-								TPreset["tokens"],
-								PropName,
-								TPreset["properties"][PropName],
-								TPreset["strict"],
-								TPreset
-							>,
-							TConds
-						>
-					: ConditionalValue<
-							InitialCssTypesValues<
-								TPreset["_config"],
-								TPreset["properties"] extends { $all: true } ? true : false,
-								PropName
-							>,
-							TConds
-						>
-				: "Not a part of the `TConfig` interface" & {
-						_error: typeof ErrorSymbol;
-					};
-	} & PresetPaletteProperty<TPreset> & {
-			readonly $raw?: TypedRawStyleObject<TPreset>;
-		},
-	TConds
->;
+> =
+	IsOpenStylePreset<TPreset> extends true
+		? Nested<
+				OpenStyleObject<
+					InitialCssTypesValues<
+						TPreset["_config"],
+						TPreset["properties"] extends { $all: true } ? true : false,
+						string
+					>,
+					TConds,
+					PresetPaletteProperty<TPreset>
+				> & {
+					readonly $raw?: TypedRawStyleObject<TPreset>;
+				},
+				TConds
+			>
+		: Nested<
+				{
+					[PropName in PresetStylePropertyNames<TPreset>]?: PropName extends "colorPalette"
+						? ConditionalValue<ColorPaletteNames<TPreset>, TConds>
+						: PropName extends ConfigPropertyNames<TPreset["_config"]>
+							? PropName extends keyof TPreset["properties"]
+								? ConditionalValue<
+										PropValue<
+											TPreset["_config"],
+											TPreset["tokens"],
+											PropName,
+											TPreset["properties"][PropName],
+											TPreset["strict"],
+											TPreset
+										>,
+										TConds
+									>
+								: ConditionalValue<
+										InitialCssTypesValues<
+											TPreset["_config"],
+											TPreset["properties"] extends { $all: true } ? true : false,
+											PropName
+										>,
+										TConds
+									>
+							: "Not a part of the `TConfig` interface" & {
+									_error: typeof ErrorSymbol;
+								};
+				} & PresetPaletteProperty<TPreset> & {
+						readonly $raw?: TypedRawStyleObject<TPreset>;
+					},
+				TConds
+			>;

@@ -231,3 +231,31 @@ test("keeps vendor-prefixed line clamp unitless", () => {
 	expect(output).toContain("-webkit-line-clamp:2");
 	expect(output).not.toContain("-webkit-line-clamp:2px");
 });
+
+test("emits nested selectors inside conditions and @starting-style rules", () => {
+	const preset = define.preset(
+		{
+			config: {},
+			tokens: { colors: { fg: "#111111" } },
+		},
+		{
+			strict: true,
+			properties: { $all: true, color: { $tokens: "colors" } },
+			conditions: { hoverFine: "@media (hover: hover) and (pointer: fine)" },
+		},
+	);
+	const css = createUnsafeCss({ debug: true });
+	const output = createStylesheet(preset, { debug: true }).generate([
+		css.raw({
+			opacity: 1,
+			"@starting-style": { opacity: 0 },
+			hoverFine: { "&:hover": { color: "fg" } },
+		}),
+	]);
+
+	expect(output).toContain("@media (hover: hover) and (pointer: fine){");
+	expect(output).toContain(":hover{color:var(--colors__fg)}");
+	expect(output).toContain("@starting-style{");
+	expect(output).toContain("{opacity:0}");
+	expect(output.indexOf("{opacity:1}")).toBeLessThan(output.indexOf("@starting-style{"));
+});
