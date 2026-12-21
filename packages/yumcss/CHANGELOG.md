@@ -1,5 +1,11 @@
 # yumcss
 
+## 0.2.3
+
+### Patch Changes
+
+- Style constants re-exported through a barrel (`export { x } from "./constants"` or `export * from "./constants"`) now emit CSS and fold to the same classes as direct imports, and the stylesheet refreshes when the defining file changes.
+
 ## 0.2.2
 
 ### Patch Changes

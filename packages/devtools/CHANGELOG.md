@@ -1,5 +1,13 @@
 # @yumcss/devtools
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies []:
+  - yumcss@0.2.3
+  - @yumcss/codemod@0.2.3
+
 ## 0.2.2
 
 ### Patch Changes

@@ -982,6 +982,49 @@ test("named exports and imported aliases refresh after the defining file changes
 	}
 });
 
+test("style constants re-exported through a barrel extract and refresh after the defining file changes", () => {
+	const source = [
+		'import { css } from "./css"',
+		'import { row } from "./barrel"',
+		"export const names = [css.class(row)]",
+	].join("\n");
+	const other = 'export const shared = { minWidth: "186px" }';
+	const dir = makeProject({
+		"view.ts": source,
+		"barrel.ts": 'export { shared as row } from "./other"',
+		"other.ts": other,
+	});
+	try {
+		const plugin = yumcssExtractVite(examplePreset, { root: dir });
+		const sheet = loadGenerated(plugin);
+		expect(sheet).toContain("min-width:186px");
+		writeFileSync(join(dir, "other.ts"), other.replace("186", "187"));
+		const next = loadGenerated(plugin);
+		expect(next).toContain("min-width:187px");
+		expect(next).not.toContain("min-width:186px");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("style constants re-exported by an export star barrel still extract", () => {
+	const dir = makeProject({
+		"view.ts": [
+			'import { css } from "./css"',
+			'import { shared } from "./barrel"',
+			"export const names = [css.class(shared)]",
+		].join("\n"),
+		"barrel.ts": 'export * from "./other"',
+		"other.ts": 'export const shared = { minWidth: "188px" }',
+	});
+	try {
+		const plugin = yumcssExtractVite(examplePreset, { root: dir });
+		expect(loadGenerated(plugin)).toContain("min-width:188px");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 test("unsafe constants stay at runtime with a Vite warning at each call", () => {
 	const source = [
 		'import { css } from "./css"',

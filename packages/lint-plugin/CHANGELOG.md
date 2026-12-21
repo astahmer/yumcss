@@ -1,5 +1,12 @@
 # @yumcss/lint-plugin
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies []:
+  - yumcss@0.2.3
+
 ## 0.2.2
 
 ### Patch Changes
