@@ -264,8 +264,38 @@ body {
 ```
 
 These are written by the build-time extractor only. Globals can't nest
-selectors or at-rules. For a reset or anything more involved, use a plain CSS
-file (see [resets](/design-system/built-in-presets/#resets-and-prose)).
+selectors or at-rules, and their values are scalars, not condition maps. When a
+global value depends on a condition, put the condition on a CSS variable and
+read it from the flat global:
+
+```ts
+define.preset(
+	theme,
+	{
+		conditions: { coarse: "@media (pointer: coarse)" },
+		properties: { $all: true },
+		cssVariables: { "touch-check-size": { base: "auto", coarse: "24px" } },
+	},
+	{ globals: { 'input[type="checkbox"]': { width: "var(--touch-check-size)" } } },
+);
+```
+
+```css
+:root {
+	--touch-check-size: auto;
+}
+@media (pointer: coarse) {
+	:root {
+		--touch-check-size: 24px;
+	}
+}
+input[type="checkbox"] {
+	width: var(--touch-check-size);
+}
+```
+
+For a reset or anything more involved, use a plain CSS file (see
+[resets](/design-system/built-in-presets/#resets-and-prose)).
 
 ## Building on a built-in preset
 

@@ -299,16 +299,8 @@ export type TokenVariables = Readonly<Record<string, Readonly<Record<string, str
 /** Scalar values accepted by build-time preset web declarations. */
 export type PresetWebValue = string | number | null | undefined;
 
-/** Flat declarations emitted for one preset-owned keyframe step. */
+/** Flat declarations emitted for one preset-owned global selector or keyframe step. */
 export type PresetWebStyleObject = Readonly<Record<string, PresetWebValue>>;
-
-/** Scalar or condition-keyed declaration value accepted by preset-owned global rules. */
-export type PresetWebGlobalValue = PresetWebValue | PresetWebGlobalStyleObject;
-
-/** Declarations and condition blocks emitted for one preset-owned global selector. */
-export interface PresetWebGlobalStyleObject {
-	readonly [key: string]: PresetWebGlobalValue;
-}
 
 /** Named keyframe steps emitted by a preset's build-time web contract. */
 export type PresetWebKeyframeBody = Readonly<Record<string, PresetWebStyleObject>>;
@@ -335,8 +327,8 @@ export interface PresetWebFontFace {
 
 /** Build-time browser-global CSS owned by a preset. */
 export interface PresetWeb {
-	/** Selector-to-declaration rules, with optional preset condition maps and condition blocks. */
-	readonly globals?: Readonly<Record<string, PresetWebGlobalStyleObject>>;
+	/** Flat selector-to-declaration rules. At-rules and nested selectors stay authored CSS. */
+	readonly globals?: Readonly<Record<string, PresetWebStyleObject>>;
 	/** Explicitly named `@keyframes` bodies. Names are emitted as authored CSS identifiers. */
 	readonly keyframes?: Readonly<Record<string, PresetWebKeyframeBody>>;
 	/** Named `@font-face` descriptor maps. The map key is a stable source label. */

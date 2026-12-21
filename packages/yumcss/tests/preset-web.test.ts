@@ -116,69 +116,22 @@ describe("preset.web", () => {
 
 		expect(() => createStylesheet(broadPreset).gen.web()).toThrow("flat CSS selector");
 	});
-
-	test("emits conditional globals from property condition maps and condition blocks", () => {
-		const conditionalPreset = define.preset(
-			{
-				config: {},
-				tokens: { colors: { $brand: "#123456", $light: "#fafafa" } },
-			},
-			{
-				conditions: {
-					base: "",
-					coarse: "@media (pointer: coarse)",
-					_light: '[data-theme="light"] &',
-					_hover: "&:hover",
-				},
-				properties: { $all: true, color: { $tokens: "colors" } },
-			},
-			{
-				globals: {
-					'input[type="checkbox"]': {
-						width: { base: "16px", coarse: "24px" },
-						coarse: { height: "24px" },
-						_light: {
-							color: "$light",
-							coarse: { borderWidth: "2px" },
-						},
-					},
-					"h1, h2": {
-						_light: {
-							_hover: { color: "$brand" },
-						},
-					},
-				},
-			},
-		);
-
-		const sheet = createStylesheet(conditionalPreset, {}, { tokens: "used" });
-		const web = sheet.gen.web();
-
-		expect(web).toBe(
-			'[data-theme="light"] h1:hover, [data-theme="light"] h2:hover{color:var(--hzvmrv)}\n' +
-				'input[type="checkbox"]{width:16px}\n' +
-				'[data-theme="light"] input[type="checkbox"]{color:var(--\\31 fskyaq)}\n' +
-				'@media (pointer: coarse){input[type="checkbox"]{height:24px;width:24px}}\n' +
-				'@media (pointer: coarse){[data-theme="light"] input[type="checkbox"]{border-width:2px}}',
-		);
-		expect(sheet.gen.tokens()).toContain("#123456");
-		expect(sheet.gen.tokens()).toContain("#fafafa");
-	});
-
-	test("rejects unknown conditions in preset.web globals", () => {
-		const badPreset = define.preset(
+	test("conditional globals go through conditional cssVariables read by a flat global", () => {
+		const touchPreset = define.preset(
 			{ config: {}, tokens: {} },
 			{
 				conditions: { coarse: "@media (pointer: coarse)" },
 				properties: { $all: true },
+				cssVariables: { "touch-check-size": { base: "auto", coarse: "24px" } },
 			},
-			{
-				globals: {
-					'input[type="checkbox"]': { width: { unknown: "24px" } },
-				},
-			},
+			{ globals: { 'input[type="checkbox"]': { width: "var(--touch-check-size)" } } },
 		);
+		const sheet = createStylesheet(touchPreset);
 
-		expect(() => createStylesheet(badPreset).gen.web()).toThrow("unknown condition 'unknown'");
+		expect(sheet.gen.web()).toBe('input[type="checkbox"]{width:var(--touch-check-size)}');
+		expect(sheet.gen.tokens()).toContain(":root {--touch-check-size: auto;}");
+		expect(sheet.gen.tokens()).toContain(
+			"@media (pointer: coarse){:root {--touch-check-size: 24px;}}",
+		);
 	});
 });
