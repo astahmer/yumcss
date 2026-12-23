@@ -5,39 +5,12 @@ import { NodeKind, PropertyKindTag } from "../ast-node-kind.ts";
  * API, and for static extraction we only need the AST — never type info.
  */
 import type { Expression } from "oxc-parser";
+import { programIndex, walkTreeWithParent } from "./program-index.ts";
 
 export interface OxcNode {
 	type: string;
 	[key: string]: unknown;
 }
-
-/** A parsed program's typed nodes in depth-first order, each with its parent and depth. */
-interface ProgramIndex {
-	readonly nodes: OxcNode[];
-	readonly parents: (OxcNode | undefined)[];
-	readonly depths: number[];
-}
-
-const programIndexes = new WeakMap<object, ProgramIndex>();
-
-/**
- * The passes over one file walk the same parsed program dozens of times, so the first walk records the order and the
- * later ones replay it. Passes only read the tree: a program must not be mutated once it has been walked.
- */
-const programIndex = (node: unknown): ProgramIndex | undefined => {
-	if (node === null || typeof node !== "object") return undefined;
-	if ((node as OxcNode).type !== NodeKind.Program) return undefined;
-	const known = programIndexes.get(node);
-	if (known !== undefined) return known;
-	const index: ProgramIndex = { nodes: [], parents: [], depths: [] };
-	walkTreeWithParent(node, (current, parent, ancestors) => {
-		index.nodes.push(current);
-		index.parents.push(parent);
-		index.depths.push(ancestors.length);
-	});
-	programIndexes.set(node, index);
-	return index;
-};
 
 /** Depth-first walk over an oxc AST node, visiting every typed child once. */
 export function walk(node: unknown, visit: (node: OxcNode) => void): void {
@@ -81,75 +54,11 @@ export function walkWithParent(node: unknown, visit: OxcParentVisitor): void {
 	const index = programIndex(node);
 	if (index === undefined) return walkTreeWithParent(node, visit);
 	const ancestors: OxcNode[] = [];
-	for (const [position, current] of index.nodes.entries()) {
-		ancestors.length = index.depths[position] ?? 0;
+	for (let position = 0; position < index.nodes.length; position++) {
+		const current = index.nodes[position]!;
+		ancestors.length = index.depths[position]!;
 		visit(current, index.parents[position], ancestors);
 		ancestors.push(current);
-	}
-}
-
-function walkTreeWithParent(node: unknown, visit: OxcParentVisitor): void {
-	type Frame =
-		| {
-				readonly kind: "enter";
-				readonly node: unknown;
-				readonly parent: OxcNode | undefined;
-				readonly depth: number;
-		  }
-		| { readonly kind: "leave"; readonly depth: number };
-
-	const frames: Frame[] = [{ kind: "enter", node, parent: undefined, depth: 0 }];
-	const ancestors: OxcNode[] = [];
-	const visited = new WeakSet<object>();
-	while (frames.length > 0) {
-		const frame = frames.pop()!;
-		if (frame.kind === "leave") {
-			ancestors.length = frame.depth;
-			continue;
-		}
-
-		const current = frame.node;
-		if (Array.isArray(current)) {
-			if (visited.has(current)) continue;
-			visited.add(current);
-			for (let index = current.length - 1; index >= 0; index--)
-				frames.push({
-					kind: "enter",
-					node: current[index],
-					parent: frame.parent,
-					depth: frame.depth,
-				});
-			continue;
-		}
-		if (current === null || typeof current !== "object") continue;
-		if (visited.has(current)) continue;
-		visited.add(current);
-		const typed = current as OxcNode;
-		if (typeof typed.type !== "string") {
-			const entries = Object.entries(typed);
-			for (let index = entries.length - 1; index >= 0; index--) {
-				const entry = entries[index];
-				if (entry === undefined || entry[0] === "parent") continue;
-				frames.push({
-					kind: "enter",
-					node: entry[1],
-					parent: frame.parent,
-					depth: frame.depth,
-				});
-			}
-			continue;
-		}
-
-		ancestors.length = frame.depth;
-		visit(typed, frame.parent, ancestors);
-		frames.push({ kind: "leave", depth: frame.depth });
-		ancestors.push(typed);
-		const entries = Object.entries(typed);
-		for (let index = entries.length - 1; index >= 0; index--) {
-			const entry = entries[index];
-			if (entry === undefined || entry[0] === "parent" || entry[0] === "type") continue;
-			frames.push({ kind: "enter", node: entry[1], parent: typed, depth: frame.depth + 1 });
-		}
 	}
 }
 

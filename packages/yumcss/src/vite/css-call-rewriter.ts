@@ -285,10 +285,12 @@ export class StaticCssCallRewriter implements CssCallRewriter {
 				call.callee?.type === NodeKind.Identifier
 					? (call.callee as { name?: string }).name
 					: (call.callee as { object?: { name?: string } })?.object?.name;
+			const helperCall = staticHelperCalls.get(call.start);
+			// Every rewrite below needs a style binding or a static helper: most calls have neither.
+			if (helperCall === undefined && (binding === undefined || !names.has(binding))) return;
 			const literalConstants = resolveLiteralScope(call, ancestors);
 			if (binding !== undefined && literalConstants.isShadowed(binding)) return;
 			if (consumedCallStarts.has(call.start)) return;
-			const helperCall = staticHelperCalls.get(call.start);
 			if (helperCall !== undefined && helperCall.end === call.end) {
 				try {
 					const style = resolveDesignStyle(helperCall.style, this.preset.tokens);

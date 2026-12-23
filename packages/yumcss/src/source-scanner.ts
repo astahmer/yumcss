@@ -1,6 +1,7 @@
 import { toOxcNode } from "./oxc-node.ts";
 import { parseSync, type ParseResult } from "oxc-parser";
 import { walk, type OxcNode } from "./tw/literal.ts";
+import { markParsedProgram } from "./tw/program-index.ts";
 import { NodeKind } from "./ast-node-kind.ts";
 
 /** Versioned, package-level source analysis protocol shared by every lane. */
@@ -341,6 +342,7 @@ export function parseSourceProgram(document: SourceDocument): ParseResult {
 		lang:
 			language === "javascript" || language === "jsx" ? "jsx" : language === "tsx" ? "tsx" : "ts",
 	});
+	markParsedProgram(toOxcNode(result.program));
 	if (sourceParseCache.size >= SOURCE_PARSE_CACHE_CAP) {
 		const oldest = sourceParseCache.keys().next().value;
 		if (oldest !== undefined) sourceParseCache.delete(oldest);

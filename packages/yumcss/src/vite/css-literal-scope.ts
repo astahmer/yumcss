@@ -5,6 +5,7 @@ import {
 	type OxcNode,
 	walkWithParent,
 } from "../tw/literal.ts";
+import { mayDeclareVar } from "../tw/program-index.ts";
 
 interface RangedNode extends OxcNode {
 	readonly start?: number;
@@ -350,13 +351,17 @@ const applyBlockScope = (
 		applyVariableScope(scope, declaration, useStart, evaluateCall);
 };
 
-const functionScopeBindings = (functionNode: FunctionNode): ReadonlySet<string> => {
+/** `root` is the outermost ancestor: a program without any `var` needs no search of the body. */
+const functionScopeBindings = (
+	functionNode: FunctionNode,
+	root: OxcNode | undefined,
+): ReadonlySet<string> => {
 	const cached = functionScopeBindingsCache.get(functionNode);
 	if (cached !== undefined) return cached;
 	const names = new Set<string>();
 	bindingNames(functionNode.id, names);
 	for (const parameter of functionNode.params ?? []) bindingNames(parameter, names);
-	if (functionNode.body !== null && functionNode.body !== undefined)
+	if (functionNode.body !== null && functionNode.body !== undefined && mayDeclareVar(root))
 		collectVarBindings(functionNode.body, names);
 	functionScopeBindingsCache.set(functionNode, names);
 	return names;
@@ -381,7 +386,8 @@ export const bindingIsShadowedInAncestors = (
 	ancestors: readonly OxcNode[],
 ): boolean =>
 	ancestors.some((ancestor) => {
-		if (isFunction(ancestor)) return functionScopeBindings(ancestor as FunctionNode).has(name);
+		if (isFunction(ancestor))
+			return functionScopeBindings(ancestor as FunctionNode, ancestors[0]).has(name);
 		if (
 			ancestor.type === NodeKind.BlockStatement ||
 			ancestor.type === NodeKind.SwitchStatement ||
@@ -405,12 +411,41 @@ export const bindingIsShadowedInAncestors = (
 		return names.has(name);
 	});
 
-const collectUnsafeObjectBindings = (
+interface UnsafeObjectBindings {
+	readonly styleNames: ReadonlySet<string>;
+	readonly importNames: ReadonlySet<string>;
+	readonly unsafe: ReadonlySet<string>;
+}
+
+const unsafeObjectBindingsCache = new WeakMap<OxcNode, UnsafeObjectBindings[]>();
+
+const sameNames = (left: ReadonlySet<string>, right: ReadonlySet<string>): boolean =>
+	left.size === right.size && [...left].every((name) => right.has(name));
+
+/** The transform and the extraction of one file ask the same question of the same program. */
+const unsafeObjectBindings = (
 	program: OxcNode,
 	styleNames: ReadonlySet<string>,
 	imports?: ReadonlyMap<string, () => unknown>,
 ): ReadonlySet<string> => {
-	const candidates = new Set(imports?.keys());
+	const importNames = new Set(imports?.keys());
+	const known = unsafeObjectBindingsCache.get(program) ?? [];
+	const cached = known.find(
+		(entry) => sameNames(entry.styleNames, styleNames) && sameNames(entry.importNames, importNames),
+	);
+	if (cached !== undefined) return cached.unsafe;
+	const unsafe = collectUnsafeObjectBindings(program, styleNames, importNames);
+	known.push({ styleNames: new Set(styleNames), importNames, unsafe });
+	unsafeObjectBindingsCache.set(program, known);
+	return unsafe;
+};
+
+const collectUnsafeObjectBindings = (
+	program: OxcNode,
+	styleNames: ReadonlySet<string>,
+	importNames: ReadonlySet<string>,
+): ReadonlySet<string> => {
+	const candidates = new Set(importNames);
 	const unsafe = new Set<string>();
 	const aliases = new Map<string, Set<string>>();
 	const markUnsafe = (name: string): void => {
@@ -512,6 +547,7 @@ const collectUnsafeObjectBindings = (
 			candidates.add(name);
 		}
 	});
+	if (candidates.size === 0) return unsafe;
 	const rootName = (node: OxcNode | null | undefined): string | undefined => {
 		let root = unwrapExpression(node);
 		while (root?.type === NodeKind.MemberExpression) {
@@ -674,7 +710,7 @@ export const collectCssModuleConstants = (
 		program,
 		evaluateCall,
 	);
-	const unsafeObjects = new Set(collectUnsafeObjectBindings(program, styleNames, imports));
+	const unsafeObjects = new Set(unsafeObjectBindings(program, styleNames, imports));
 	// A const evaluated from a mutated const copied the value before the write,
 	// so folding it would emit declarations the runtime object no longer has.
 	if (unsafeObjects.size > 0 && initializers.size > 0) {
@@ -718,7 +754,7 @@ export const createCssLiteralScopeResolver = (
 		const scope = new CssLiteralConstantScope(moduleConstants, useStart, unsafeObjects, imports);
 		for (const ancestor of ancestors) {
 			if (isFunction(ancestor)) {
-				scope.pushLayer(functionScopeBindings(ancestor as FunctionNode));
+				scope.pushLayer(functionScopeBindings(ancestor as FunctionNode, ancestors[0]));
 				continue;
 			}
 			if (

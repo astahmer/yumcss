@@ -204,14 +204,14 @@ export class DesignCssArtifactExtractor implements CssArtifactExtractor {
 		walkWithParent(parsed, (node, _parent, ancestors) => {
 			if (node.type !== NodeKind.CallExpression) return;
 			const call = node as CallNode;
+			const kind = this.callKind(call.callee, names, reactStrictDom.cssNames);
+			if (kind === undefined) return;
 			const literalConstants = resolveLiteralScope(call, ancestors);
 			const binding =
 				call.callee?.type === NodeKind.Identifier
 					? (call.callee as { name?: string }).name
 					: (call.callee as { object?: { name?: string } })?.object?.name;
 			if (binding !== undefined && literalConstants.isShadowed(binding)) return;
-			const kind = this.callKind(call.callee, names, reactStrictDom.cssNames);
-			if (kind === undefined) return;
 			if (kind === "css.create") {
 				this.extractNamedStyles(sources, code, id, call, literalConstants, evaluateCall);
 				return;
