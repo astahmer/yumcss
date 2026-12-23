@@ -19,6 +19,7 @@ import {
 } from "./css-react-strict-dom.ts";
 import { createFirstThatWorksEvaluator } from "./css-first-that-works.ts";
 import { findCssFactoryBindingsInProgram } from "./css-factory-source.ts";
+import { createCssImportGate } from "./css-import-gate.ts";
 import { createCssLiteralScopeResolver } from "./css-literal-scope.ts";
 
 /**
@@ -87,17 +88,6 @@ const cssSourceMatches = (source: string, matchers: readonly (string | RegExp)[]
 				source.endsWith(`/${matcher}.generated.js`) ||
 				source.endsWith(`/${matcher}.generated.jsx`)
 			: matcher.test(source),
-	);
-
-const mayContainCssImportCandidate = (
-	code: string,
-	matchers: readonly (string | RegExp)[],
-): boolean =>
-	code.includes("\\") ||
-	code.includes("css") ||
-	code.includes("Css") ||
-	matchers.some(
-		(matcher) => typeof matcher !== "string" || matcher.length === 0 || code.includes(matcher),
 	);
 
 const location = (code: string, start: number): { line: number; column: number } => {
@@ -227,8 +217,7 @@ export const findCssCarrierImportSources = (
 	id: string,
 	matchers: readonly (string | RegExp)[],
 ): readonly string[] => {
-	if (!SOURCE_SCANNER_SERVICE.isScriptFile(id) || !mayContainCssImportCandidate(code, matchers))
-		return [];
+	if (!SOURCE_SCANNER_SERVICE.isScriptFile(id) || !createCssImportGate(matchers)(code)) return [];
 	const program = toOxcNode(
 		SOURCE_SCANNER_SERVICE.parse({
 			file: id,
@@ -320,6 +309,7 @@ const authoredImports = (code: string, id: string, program: OxcNode): AuthoredCs
 
 export class CssSourceScannerService implements CssSourceScanner {
 	private readonly matchers: readonly (string | RegExp)[];
+	private readonly mayImportCss: (code: string) => boolean;
 	private readonly sourceScanner: Pick<
 		SourceScannerService,
 		"languageForFile" | "isScriptFile" | "parse"
@@ -339,6 +329,7 @@ export class CssSourceScannerService implements CssSourceScanner {
 		> = SOURCE_SCANNER_SERVICE,
 	) {
 		this.matchers = matchers;
+		this.mayImportCss = createCssImportGate(matchers);
 		this.sourceScanner = sourceScanner;
 	}
 
@@ -376,7 +367,7 @@ export class CssSourceScannerService implements CssSourceScanner {
 	}
 
 	findImports(code: string, id: string): ReadonlySet<string> {
-		if (!this.canParse(id) || !mayContainCssImportCandidate(code, this.matchers)) return new Set();
+		if (!this.canParse(id) || !this.mayImportCss(code)) return new Set();
 		return collectNames(this.parseProgram(code, id), this.matchers);
 	}
 

@@ -3,7 +3,7 @@ import { identifierName, memberName } from "./ast-walk.ts";
 import { walk, type OxcNode } from "../tw/literal.ts";
 
 /** The YumCSS RSD carrier is an explicit CSS source, independent of basenames. */
-const REACT_STRICT_DOM_SOURCE = "yumcss/react-strict-dom" as const;
+export const REACT_STRICT_DOM_SOURCE = "yumcss/react-strict-dom" as const;
 const REACT_STRICT_DOM_NATIVE_PLATFORM = "native" as const;
 const REACT_STRICT_DOM_NATIVE_MEMBER = "Native" as const;
 
