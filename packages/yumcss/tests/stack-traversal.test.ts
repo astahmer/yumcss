@@ -36,6 +36,44 @@ describe("iterative Oxc traversal", () => {
 		expect(parents).toEqual(["First"]);
 	});
 
+	test("replays a program's later walks from the first one, with the same nodes, parents and ancestors", () => {
+		let reads = 0;
+		const statement: OxcNode = {
+			type: TraversalNodeKind.First,
+			child: { type: TraversalNodeKind.Nested },
+		};
+		const root: OxcNode = {
+			type: TraversalNodeKind.Program,
+			get body() {
+				reads++;
+				return [statement, { type: TraversalNodeKind.Second }];
+			},
+		};
+		const record = () => {
+			const seen: string[] = [];
+			walkWithParent(root, (node, parent, ancestors) =>
+				seen.push(
+					`${ancestors.map((ancestor) => ancestor.type).join(">")}|${parent?.type ?? ""}|${node.type}`,
+				),
+			);
+			return seen;
+		};
+
+		const first = record();
+		const order: string[] = [];
+		walk(root, (node) => order.push(node.type));
+
+		expect(first).toEqual([
+			"||Program",
+			"Program|Program|First",
+			"Program>First|First|Nested",
+			"Program|Program|Second",
+		]);
+		expect(record()).toEqual(first);
+		expect(order).toEqual(["Program", "First", "Nested", "Second"]);
+		expect(reads).toBe(1);
+	});
+
 	test("ignores parent backreferences while traversing Oxc nodes", () => {
 		const root: OxcNode = { type: TraversalNodeKind.Program, body: [] };
 		const child: OxcNode = { type: TraversalNodeKind.First, parent: root };
