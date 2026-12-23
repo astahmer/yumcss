@@ -1,5 +1,15 @@
 # yumcss
 
+## 0.2.5
+
+### Patch Changes
+
+- [`5ae9942`](https://github.com/astahmer/yumcss/commit/5ae9942d9913959ad76d1ec97ae156b6f847f5b6) Thanks [@astahmer](https://github.com/astahmer)! - Production builds spend much less time in the Vite plugin: a file's styles are extracted right after its transform, while its parse is still cached, and work only hot updates need is skipped. The emitted CSS and JavaScript are unchanged.
+
+- [`015f6c1`](https://github.com/astahmer/yumcss/commit/015f6c19f6ad0c382fef87054a15363837997648) Thanks [@astahmer](https://github.com/astahmer)! - The Vite plugin walks a parsed file faster and asks which constants are safe to fold once per file instead of once per pass. The emitted CSS and JavaScript are unchanged.
+
+- [`de34e6d`](https://github.com/astahmer/yumcss/commit/de34e6d1035930f52813251720d3d56184a98b68) Thanks [@astahmer](https://github.com/astahmer)! - Walk each parsed file once: the Vite plugin's passes over one file now replay the first walk instead of traversing the same program again.
+
 ## 0.2.4
 
 ### Patch Changes
