@@ -21,6 +21,7 @@ import { createFirstThatWorksEvaluator } from "./css-first-that-works.ts";
 import { findCssFactoryBindingsInProgram } from "./css-factory-source.ts";
 import { createCssImportGate } from "./css-import-gate.ts";
 import { createCssLiteralScopeResolver } from "./css-literal-scope.ts";
+import { sourcePosition } from "./source-position.ts";
 
 /**
  * Language-aware source observations for the CSS extraction façade.
@@ -89,14 +90,6 @@ const cssSourceMatches = (source: string, matchers: readonly (string | RegExp)[]
 				source.endsWith(`/${matcher}.generated.jsx`)
 			: matcher.test(source),
 	);
-
-const location = (code: string, start: number): { line: number; column: number } => {
-	const before = code.slice(0, start);
-	return {
-		line: before.split("\n").length,
-		column: start - (before.lastIndexOf("\n") + 1) + 1,
-	};
-};
 
 const authoredSpecifier = (source: string): boolean => /\.css(?:[?#].*)?$/.test(source);
 
@@ -246,10 +239,11 @@ const findCallSites = (
 			call.callee?.type === NodeKind.Identifier
 				? (call.callee as { name?: string }).name
 				: (call.callee as { object?: { name?: string } })?.object?.name;
-		if (binding !== undefined && resolveLiteralScope(call, ancestors).isShadowed(binding)) return;
+		// The scope of a call evaluates the constants around it, so ask only for style calls.
 		const kind = callKind(call.callee, names, reactStrictDom);
 		if (kind === undefined) return;
 		const literalConstants = resolveLiteralScope(call, ancestors);
+		if (binding !== undefined && literalConstants.isShadowed(binding)) return;
 		const staticArguments = call.arguments.filter((argument) =>
 			isObjectLiteral(argument, literalConstants, evaluateCall),
 		).length;
@@ -257,7 +251,7 @@ const findCallSites = (
 			file: id,
 			start: call.start,
 			end: call.end,
-			...location(code, call.start),
+			...sourcePosition(code, call.start),
 			callKind: kind,
 			staticArguments,
 			dynamicArguments: call.arguments.length - staticArguments,
@@ -300,7 +294,7 @@ const authoredImports = (code: string, id: string, program: OxcNode): AuthoredCs
 			source,
 			start,
 			end,
-			...location(code, start),
+			...sourcePosition(code, start),
 			kind: (declaration.specifiers?.length ?? 0) === 0 ? "side-effect" : "binding",
 		});
 	});
@@ -492,7 +486,7 @@ export class CssDiagnosticScanner implements CssDiagnosticReporter {
 			const literalScope = binding === undefined ? undefined : resolveLiteralScope(call, ancestors);
 			if (binding !== undefined && literalScope?.isShadowed(binding)) return;
 			const start = call.start;
-			const position = location(code, start);
+			const position = sourcePosition(code, start);
 			if (member === "keyframes") {
 				const literalConstants = literalScope ?? resolveLiteralScope(call, ancestors);
 				const body = evalLiteral(call.arguments[0] as never, literalConstants, evaluateCall);

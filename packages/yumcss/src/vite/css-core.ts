@@ -24,6 +24,7 @@ import { StaticCssCallRewriter } from "./css-call-rewriter.ts";
 import { createCssSourceService } from "./css-source-service.ts";
 import { createCssSourceTextWorkspace, createCssSourceWorkspace } from "./css-source-workspace.ts";
 import { createRuntimePruningTransform } from "./runtime-pruner.ts";
+import { sourcePosition } from "./source-position.ts";
 import { SOURCE_SCANNER_SERVICE } from "../source-scanner.ts";
 
 export type { CssExtractorPreset };
@@ -274,7 +275,7 @@ export function createCssExtractorPluginCore(
 			const result = sourceService.inline(code, id, names, preset, className);
 			for (const start of unresolved) {
 				warn?.(
-					`${id}:${code.slice(0, start).split("\n").length}: Cannot statically extract css.class argument. Use a literal object or an unmodified const from a relative import; runtime classes may lack CSS.`,
+					`${id}:${sourcePosition(code, start).line}: Cannot statically extract css.class argument. Use a literal object or an unmodified const from a relative import; runtime classes may lack CSS.`,
 				);
 			}
 			extracted = result.code;

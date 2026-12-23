@@ -24,6 +24,7 @@ import { cssVar } from "../lib/utils.ts";
 import { findReactStrictDomBindings, isReactStrictDomCreateCall } from "./css-react-strict-dom.ts";
 import { createFirstThatWorksEvaluator } from "./css-first-that-works.ts";
 import { createCssLiteralScopeResolver, type CssLiteralImports } from "./css-literal-scope.ts";
+import { sourcePosition } from "./source-position.ts";
 import { findFirstThatWorksBindings } from "./css-source-scanner.ts";
 import {
 	analyzeCssInlineArguments,
@@ -461,13 +462,11 @@ export class DesignCssArtifactExtractor implements CssArtifactExtractor {
 		call: Pick<CallNode, "start" | "end">,
 		kind: ExtractedCssStyle["provenance"]["callKind"],
 	): CssSourceProvenance {
-		const before = code.slice(0, call.start);
 		return {
 			file: id,
 			start: call.start,
 			end: call.end,
-			line: before.split("\n").length,
-			column: call.start - (before.lastIndexOf("\n") + 1) + 1,
+			...sourcePosition(code, call.start),
 			callKind: kind,
 		};
 	}

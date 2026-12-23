@@ -10,6 +10,7 @@ import { NodeKind } from "../ast-node-kind.ts";
 import { createFirstThatWorksEvaluator } from "./css-first-that-works.ts";
 import { findFirstThatWorksBindings } from "./css-source-scanner.ts";
 import { createCssLiteralScopeResolver } from "./css-literal-scope.ts";
+import { sourcePosition } from "./source-position.ts";
 
 type JsxAttribute = { name?: { name?: string }; value?: OxcNode | null };
 type JsxElement = {
@@ -196,13 +197,11 @@ export class YumCSSPatternAdapter implements CssPatternAdapter {
 					style[ALIASES[prop] ?? prop] = value;
 			}
 			const start = element.start;
-			const before = code.slice(0, start);
 			const provenance: CssSourceProvenance = {
 				file: id,
 				start,
 				end: element.end,
-				line: before.split("\n").length,
-				column: start - (before.lastIndexOf("\n") + 1) + 1,
+				...sourcePosition(code, start),
 				callKind: "pattern",
 			};
 			sources.push({ style: resolveDesignStyle(style, preset.tokens), provenance });

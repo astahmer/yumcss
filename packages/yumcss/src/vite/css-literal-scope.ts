@@ -658,9 +658,9 @@ const collectUnsafeObjectBindings = (
 			markUnsafe(name);
 			return;
 		}
-		const enclosingCall = [...ancestors]
-			.toReversed()
-			.find((ancestor) => ancestor.type === NodeKind.CallExpression);
+		const enclosingCall = ancestors.findLast(
+			(ancestor) => ancestor.type === NodeKind.CallExpression,
+		);
 		const enclosingCarrier = rootName((enclosingCall as { callee?: OxcNode } | undefined)?.callee);
 		if (
 			enclosingCarrier !== undefined &&
