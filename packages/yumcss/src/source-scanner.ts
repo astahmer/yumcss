@@ -1,5 +1,5 @@
 import { toOxcNode } from "./oxc-node.ts";
-import { parseSync, type ParseResult } from "oxc-parser";
+import { parseSync, rawTransferSupported, type ParseResult, type ParserOptions } from "oxc-parser";
 import { walk, type OxcNode } from "./tw/literal.ts";
 import { markParsedProgram } from "./tw/program-index.ts";
 import { NodeKind } from "./ast-node-kind.ts";
@@ -320,6 +320,28 @@ function mdxExcludedRanges(source: string): SourceRange[] {
 	return ranges;
 }
 
+let rawTransfer: boolean | undefined;
+
+/**
+ * oxc parses in a few milliseconds, then hands the tree over as JSON (about 25 bytes per source byte), and reading that
+ * costs far more than the parse. Raw transfer reads the same tree from the parser's memory. It reserves 6 GiB of address
+ * space without using it, so a process that may not do that keeps the JSON.
+ */
+const parseProgram = (file: string, source: string, options: ParserOptions): ParseResult => {
+	rawTransfer ??= rawTransferSupported();
+	if (rawTransfer) {
+		// oxc-parser reads this option but leaves it out of its types.
+		const rawOptions = { ...options, experimentalRawTransfer: true };
+		try {
+			return parseSync(file, source, rawOptions);
+		} catch (error) {
+			if (!(error instanceof RangeError)) throw error;
+			rawTransfer = false;
+		}
+	}
+	return parseSync(file, source, options);
+};
+
 /** Parse an ECMAScript-family document using the same language selection as scanning. */
 export function parseSourceProgram(document: SourceDocument): ParseResult {
 	const parsedDocument = parserDocument(document);
@@ -337,7 +359,7 @@ export function parseSourceProgram(document: SourceDocument): ParseResult {
 		cached.sourceType === sourceType
 	)
 		return cached.result;
-	const result = parseSync(document.file, parsedDocument.source, {
+	const result = parseProgram(document.file, parsedDocument.source, {
 		sourceType,
 		lang:
 			language === "javascript" || language === "jsx" ? "jsx" : language === "tsx" ? "tsx" : "ts",
