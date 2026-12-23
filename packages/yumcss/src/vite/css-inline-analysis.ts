@@ -342,6 +342,7 @@ export const findCssFallbackValueNames = (
 	program: InlineAstNode,
 	callNames: ReadonlySet<string>,
 ): ReadonlySet<string> => {
+	if (callNames.size === 0) return new Set();
 	const declarations: Array<{ name: string; init: InlineAstNode }> = [];
 	const stack: unknown[] = [program];
 	while (stack.length > 0) {

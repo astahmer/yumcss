@@ -134,8 +134,6 @@ export class YumCSSPatternAdapter implements CssPatternAdapter {
 
 	extract(code: string, id: string, preset: CssPreset): readonly ExtractedCssStyle[] {
 		const parsed = this.scanner.parse(code, id);
-		const evaluateCall = createFirstThatWorksEvaluator(findFirstThatWorksBindings(parsed));
-		const resolveLiteralScope = createCssLiteralScopeResolver(parsed, evaluateCall);
 		const imported = new Map<string, string>();
 		walk(parsed, (node) => {
 			if (node.type !== NodeKind.ImportDeclaration) return;
@@ -160,6 +158,9 @@ export class YumCSSPatternAdapter implements CssPatternAdapter {
 					imported.set(local, original);
 			}
 		});
+		if (imported.size === 0) return [];
+		const evaluateCall = createFirstThatWorksEvaluator(findFirstThatWorksBindings(parsed));
+		const resolveLiteralScope = createCssLiteralScopeResolver(parsed, evaluateCall);
 		const sources: ExtractedCssStyle[] = [];
 		walkWithParent(parsed, (node, _parent, ancestors) => {
 			if (node.type !== NodeKind.JSXElement) return;

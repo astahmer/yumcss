@@ -2,7 +2,27 @@ import type { CssModuleImports } from "./css-module-imports.ts";
 import type { CssPreset } from "./css-extract.ts";
 import type { CssSourceService } from "./css-source-service.ts";
 import type { CssFileExtraction } from "./css-extraction-contracts.ts";
+import { SOURCE_SCANNER_SERVICE, type SourceScannerService } from "../source-scanner.ts";
 import { createSourceWorkspace, type SourceWorkspace } from "../source-workspace.ts";
+
+/**
+ * The sheet reads only a file's text and time, and the extractor parses it on its own. A workspace caches per scanner,
+ * so these empty scans never reach a consumer that reads `scan`.
+ */
+const SOURCE_TEXT_SCANNER: SourceScannerService = {
+	...SOURCE_SCANNER_SERVICE,
+	scan: (document) => ({
+		document,
+		language: SOURCE_SCANNER_SERVICE.languageForFile(document.file),
+		excluded: [],
+		diagnostics: [],
+		isExcluded: () => false,
+	}),
+};
+
+/** Source discovery and reads for the generated stylesheet, without the language scan. */
+export const createCssSourceTextWorkspace = (): SourceWorkspace =>
+	createSourceWorkspace({ scanner: SOURCE_TEXT_SCANNER });
 
 interface CssSourceWorkspaceEntry {
 	readonly source: string;
@@ -40,7 +60,7 @@ class NodeCssSourceWorkspace implements CssSourceWorkspace {
 
 	constructor(options: CssSourceWorkspaceOptions) {
 		this.options = options;
-		this.sourceWorkspace = options.sourceWorkspace ?? createSourceWorkspace();
+		this.sourceWorkspace = options.sourceWorkspace ?? createCssSourceTextWorkspace();
 	}
 
 	isScanned(file: string): boolean {

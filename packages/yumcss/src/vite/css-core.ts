@@ -22,9 +22,8 @@ import { DesignCssArtifactExtractor } from "./css-artifact-extractor.ts";
 import { YumCSSPatternAdapter } from "./css-pattern-adapter.ts";
 import { StaticCssCallRewriter } from "./css-call-rewriter.ts";
 import { createCssSourceService } from "./css-source-service.ts";
-import { createCssSourceWorkspace } from "./css-source-workspace.ts";
+import { createCssSourceTextWorkspace, createCssSourceWorkspace } from "./css-source-workspace.ts";
 import { createRuntimePruningTransform } from "./runtime-pruner.ts";
-import { createSourceWorkspace } from "../source-workspace.ts";
 import { SOURCE_SCANNER_SERVICE } from "../source-scanner.ts";
 
 export type { CssExtractorPreset };
@@ -50,6 +49,11 @@ export interface CssExtractorCore {
 	loadForFiles(id: string, sourceFiles: Array<string>): string | null;
 	/** Whether the extractor's `include`/`exclude` scans this file (queries and hashes are ignored). */
 	isScanned(file: string): boolean;
+	/**
+	 * Extract one module's styles right after its transform, while its parse is still cached. The stylesheet pass
+	 * checks the stored result against the file again, so this changes when the work runs and never what it finds.
+	 */
+	prepare(file: string): void;
 	invalidate(file: string): void;
 }
 
@@ -225,7 +229,7 @@ export function createCssExtractorPluginCore(
 	let root = options.root ?? process.cwd();
 	const include = options.include ?? [/\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/];
 	const exclude = options.exclude ?? [/node_modules/, /(^|\/)dist(\/|$)/, /\.git/];
-	const sourceWorkspace = createSourceWorkspace();
+	const sourceWorkspace = createCssSourceTextWorkspace();
 	const workspace = createCssSourceWorkspace({
 		include,
 		exclude,
@@ -631,6 +635,20 @@ ${split.routes.get(route.name) ?? ""}`;
 		isScanned(file: string) {
 			// HMR hands over the requested id, which may carry a query or hash.
 			return workspace.isScanned(file.split(/[?#]/u, 1)[0]!);
+		},
+		prepare(file: string) {
+			if (!workspace.isScanned(file)) return;
+			const stored = workspace.entries().get(file);
+			try {
+				workspace.scan(file);
+			} catch {
+				// A bundled file fails again, and is reported, when the stylesheet reads it.
+			}
+			// A rendered stylesheet is current only while the results it was made from are the stored ones. A rebuild
+			// replaces a result here, before the stylesheet pass can see that the file changed.
+			if (workspace.entries().get(file) === stored) return;
+			bodyCache = undefined;
+			splitCache = undefined;
 		},
 		invalidate(file: string) {
 			// The next load re-scans the changed file and refreshes the rendered

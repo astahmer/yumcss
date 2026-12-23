@@ -529,6 +529,13 @@ export function yumcssExtractVite(input: CssViteInput, options: YumCSSExtractVit
 				);
 			};
 			if (id.includes("node_modules")) return core.transform(code, id);
+			// Only hot updates read the composition graph below, and a build has none.
+			if (resolvedConfig?.command === "build") {
+				const result = finish(core.transform(code, id, warn));
+				const file = withoutQuery(id);
+				if (!isSsrBuild && isAbsolute(file)) core.prepare(resolve(file));
+				return result;
+			}
 			const kinds = findCssFactoryKinds(code, id);
 			const normalizedId = normalizeFilePath(id);
 			if (kinds.size === 0) compositionModules.delete(normalizedId);
