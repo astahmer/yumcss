@@ -1,6 +1,6 @@
 {
 	"name": "yumcss",
-	"version": "0.2.5",
+	"version": "0.2.6",
 	"description": "Typed style objects with build-time CSS extraction for TypeScript projects.",
 	"keywords": [
 		"atomic-css",
