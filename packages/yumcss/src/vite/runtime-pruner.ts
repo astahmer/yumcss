@@ -2,7 +2,8 @@ import { toOxcNode } from "../oxc-node.ts";
 import { SOURCE_SCANNER_SERVICE } from "../source-scanner.ts";
 import { canonicalTokenName } from "../lib/token-path.ts";
 import { isDesignModuleKey, type DesignModuleKey } from "../design/contracts.ts";
-import { evalLiteralValues, walkWithParent, type OxcNode } from "../tw/literal.ts";
+import { evalLiteralValues, type OxcNode } from "../tw/literal.ts";
+import { walkKindWithParent } from "../tw/walk-kind.ts";
 import { ImportKindTag, NodeKind, VariableDeclarationKindTag } from "../ast-node-kind.ts";
 import {
 	CSS_RUNTIME_METHODS,
@@ -346,66 +347,69 @@ const usageFor = (program: OxcNode, local: string): Usage => {
 	let escaped = false;
 	const declarations = new Set<number>();
 
-	walkWithParent(program, (node, _parent, ancestors) => {
-		if (node.type !== NodeKind.VariableDeclarator) return;
+	walkKindWithParent(program, NodeKind.VariableDeclarator, (node, _parent, ancestors) => {
 		const declarator = node as DeclaratorNode;
 		if (declarator.id?.name !== local || declarator.id.start === undefined) return;
 		declarations.add(declarator.id.start);
 		if (ancestors.some((ancestor) => ancestor.type.startsWith("Export"))) escaped = true;
 	});
 
-	walkWithParent(program, (node, parent, ancestors) => {
-		if (node.type === NodeKind.CallExpression) {
-			const call = node as CallNode;
-			const callee = call.callee;
-			const direct = identifierName(callee) === local;
-			const member =
-				callee?.type === NodeKind.MemberExpression &&
-				(callee as MemberNode).object !== null &&
-				identifierName((callee as MemberNode).object) === local
-					? memberName(callee)
-					: undefined;
-			if (direct || member !== undefined) {
-				if (member !== undefined) methods.add(member);
-				if (member === CssRuntimeMethodTag.Group)
-					collectGroupArgument(call.arguments?.[0], styleUsage, initializers);
-				else if (
-					direct ||
-					member === CssRuntimeMethodTag.Class ||
-					member === CssRuntimeMethodTag.Vars ||
-					member === CssRuntimeMethodTag.Raw
-				)
-					collectStyleArguments(call.arguments ?? [], styleUsage, initializers);
+	walkKindWithParent(
+		program,
+		[NodeKind.CallExpression, NodeKind.Identifier],
+		(node, parent, ancestors) => {
+			if (node.type === NodeKind.CallExpression) {
+				const call = node as CallNode;
+				const callee = call.callee;
+				const direct = identifierName(callee) === local;
+				const member =
+					callee?.type === NodeKind.MemberExpression &&
+					(callee as MemberNode).object !== null &&
+					identifierName((callee as MemberNode).object) === local
+						? memberName(callee)
+						: undefined;
+				if (direct || member !== undefined) {
+					if (member !== undefined) methods.add(member);
+					if (member === CssRuntimeMethodTag.Group)
+						collectGroupArgument(call.arguments?.[0], styleUsage, initializers);
+					else if (
+						direct ||
+						member === CssRuntimeMethodTag.Class ||
+						member === CssRuntimeMethodTag.Vars ||
+						member === CssRuntimeMethodTag.Raw
+					)
+						collectStyleArguments(call.arguments ?? [], styleUsage, initializers);
+				}
 			}
-		}
-		if (node.type !== NodeKind.Identifier) return;
-		const identifier = node as IdentifierNode;
-		if (
-			identifier.name !== local ||
-			identifier.start === undefined ||
-			declarations.has(identifier.start)
-		)
-			return;
-
-		if (parent === undefined) {
-			escaped = true;
-			return;
-		}
-		if (parent.type === NodeKind.CallExpression && (parent as CallNode).callee === node) return;
-		if (parent.type === NodeKind.MemberExpression && (parent as MemberNode).object === node) {
-			const method = memberName(parent);
-			const grandparent = ancestors.at(-2);
+			if (node.type !== NodeKind.Identifier) return;
+			const identifier = node as IdentifierNode;
 			if (
-				method === undefined ||
-				grandparent?.type !== NodeKind.CallExpression ||
-				(grandparent as CallNode).callee !== parent
+				identifier.name !== local ||
+				identifier.start === undefined ||
+				declarations.has(identifier.start)
 			)
+				return;
+
+			if (parent === undefined) {
 				escaped = true;
-			else methods.add(method);
-			return;
-		}
-		escaped = true;
-	});
+				return;
+			}
+			if (parent.type === NodeKind.CallExpression && (parent as CallNode).callee === node) return;
+			if (parent.type === NodeKind.MemberExpression && (parent as MemberNode).object === node) {
+				const method = memberName(parent);
+				const grandparent = ancestors.at(-2);
+				if (
+					method === undefined ||
+					grandparent?.type !== NodeKind.CallExpression ||
+					(grandparent as CallNode).callee !== parent
+				)
+					escaped = true;
+				else methods.add(method);
+				return;
+			}
+			escaped = true;
+		},
+	);
 
 	return {
 		methods,
@@ -421,8 +425,7 @@ const usageFor = (program: OxcNode, local: string): Usage => {
 
 const findFactoryVariables = (program: OxcNode, imported: Set<string>): Set<string> => {
 	const result = new Set<string>();
-	walkWithParent(program, (node) => {
-		if (node.type !== NodeKind.VariableDeclarator) return;
+	walkKindWithParent(program, NodeKind.VariableDeclarator, (node) => {
 		const declarator = node as DeclaratorNode;
 		const local = declarator.id?.name;
 		const init = declarator.init;
@@ -440,8 +443,7 @@ const findFactoryVariables = (program: OxcNode, imported: Set<string>): Set<stri
 
 const collectImports = (program: OxcNode): RuntimeImport[] => {
 	const imports: RuntimeImport[] = [];
-	walkWithParent(program, (node) => {
-		if (node.type !== NodeKind.ImportDeclaration) return;
+	walkKindWithParent(program, NodeKind.ImportDeclaration, (node) => {
 		const declaration = node as ImportNode;
 		const source = declaration.source?.value;
 		const sourceStart = declaration.source?.start;
@@ -710,8 +712,7 @@ const presetArgumentEdits = (
 ): PresetArgumentRewrite | undefined => {
 	const edits: Array<{ start: number; end: number; text: string }> = [];
 	const names = new Set<string>();
-	walkWithParent(program, (node) => {
-		if (node.type !== NodeKind.CallExpression) return;
+	walkKindWithParent(program, NodeKind.CallExpression, (node) => {
 		const call = node as CallNode;
 		const argument = call.arguments?.[0] as IdentifierNode | undefined;
 		if (
@@ -739,8 +740,7 @@ const dropUnusedPresetImport = (
 	argumentEdits: ReadonlySet<number>,
 ): Array<{ start: number; end: number; text: string }> => {
 	const references = new Map<string, number>();
-	walkWithParent(program, (node, parent) => {
-		if (node.type !== NodeKind.Identifier) return;
+	walkKindWithParent(program, NodeKind.Identifier, (node, parent) => {
 		const identifier = node as IdentifierNode;
 		if (identifier.name === undefined || identifier.start === undefined) return;
 		if (
@@ -754,8 +754,7 @@ const dropUnusedPresetImport = (
 	});
 	const edits: Array<{ start: number; end: number; text: string }> = [];
 	let foundImport = false;
-	walkWithParent(program, (node) => {
-		if (node.type !== NodeKind.ImportDeclaration) return;
+	walkKindWithParent(program, NodeKind.ImportDeclaration, (node) => {
 		const declaration = node as ImportNode;
 		const specifiers = declaration.specifiers ?? [];
 		const locals = specifiers

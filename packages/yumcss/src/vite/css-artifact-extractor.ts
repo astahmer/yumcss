@@ -7,8 +7,8 @@ import {
 	type LiteralCallEvaluator,
 	type LiteralConstantScope,
 	type OxcNode,
-	walkWithParent,
 } from "../tw/literal.ts";
+import { walkKindWithParent } from "../tw/walk-kind.ts";
 import type {
 	CssArtifactExtractor,
 	CssFileExtraction,
@@ -202,8 +202,7 @@ export class DesignCssArtifactExtractor implements CssArtifactExtractor {
 		)) {
 			this.pushStyle(sources, code, id, site, "css.class", site.style);
 		}
-		walkWithParent(parsed, (node, _parent, ancestors) => {
-			if (node.type !== NodeKind.CallExpression) return;
+		walkKindWithParent(parsed, NodeKind.CallExpression, (node, _parent, ancestors) => {
 			const call = node as CallNode;
 			const kind = this.callKind(call.callee, names, reactStrictDom.cssNames);
 			if (kind === undefined) return;

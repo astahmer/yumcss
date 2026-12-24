@@ -1,7 +1,8 @@
 import { toOxcNode } from "./oxc-node.ts";
 import type { ParseResult } from "oxc-parser";
 import { SOURCE_SCANNER_SERVICE, type SourceDocument, type SourceRange } from "./source-scanner.ts";
-import { walkWithParent, type OxcNode } from "./tw/literal.ts";
+import { type OxcNode, walkWithParent } from "./tw/literal.ts";
+import { walkKindWithParent } from "./tw/walk-kind.ts";
 import { ImportKindTag, NodeKind } from "./ast-node-kind.ts";
 
 /** Runtime-safe typed identity values used by source adapters. */
@@ -510,25 +511,34 @@ function collectCallSites(program: OxcNode, bindings: readonly SourceBinding[]):
 				: {}),
 		});
 	};
-	walkWithParent(program, (node, parent, ancestors) => {
-		if (node.type === NodeKind.CallExpression)
-			add(SourceCallSiteKind.Call, node, (node as { callee?: unknown }).callee, parent, ancestors);
-		else if (node.type === NodeKind.TaggedTemplateExpression)
-			add(
-				SourceCallSiteKind.TaggedTemplate,
-				node,
-				(node as { tag?: unknown }).tag,
-				parent,
-				ancestors,
-			);
-	});
+	walkKindWithParent(
+		program,
+		[NodeKind.CallExpression, NodeKind.TaggedTemplateExpression],
+		(node, parent, ancestors) => {
+			if (node.type === NodeKind.CallExpression)
+				add(
+					SourceCallSiteKind.Call,
+					node,
+					(node as { callee?: unknown }).callee,
+					parent,
+					ancestors,
+				);
+			else if (node.type === NodeKind.TaggedTemplateExpression)
+				add(
+					SourceCallSiteKind.TaggedTemplate,
+					node,
+					(node as { tag?: unknown }).tag,
+					parent,
+					ancestors,
+				);
+		},
+	);
 	return sites.toSorted((a, b) => a.start - b.start);
 }
 
 function collectHostUses(program: OxcNode): SourceHostUse[] {
 	const uses: SourceHostUse[] = [];
-	walkWithParent(program, (node, parent) => {
-		if (node.type !== NodeKind.JSXOpeningElement) return;
+	walkKindWithParent(program, NodeKind.JSXOpeningElement, (node, parent) => {
 		const element = node as {
 			name?: { type?: string; name?: string };
 			attributes?: unknown[];

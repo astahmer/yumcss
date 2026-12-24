@@ -1,6 +1,6 @@
 import { NodeKind, PropertyKindTag } from "../ast-node-kind.ts";
 import type { LiteralCallEvaluator, LiteralConstantScope, OxcNode } from "../tw/literal.ts";
-import { walkWithParent } from "../tw/literal.ts";
+import { walkKindWithParent } from "../tw/walk-kind.ts";
 import type { CssLiteralScopeResolver } from "./css-literal-scope.ts";
 
 interface CallNode extends OxcNode {
@@ -317,12 +317,8 @@ export const findStaticCssHelperCallSites = (
 	if (names.size === 0) return [];
 	const helpers = new Map<string, HelperDefinition>();
 	const ambiguousHelpers = new Set<string>();
-	walkWithParent(program, (node, _parent, ancestors) => {
-		if (
-			node.type !== NodeKind.VariableDeclarator ||
-			!isTopLevelContext(ancestors) ||
-			ancestors.at(-1)?.type !== NodeKind.VariableDeclaration
-		)
+	walkKindWithParent(program, NodeKind.VariableDeclarator, (node, _parent, ancestors) => {
+		if (!isTopLevelContext(ancestors) || ancestors.at(-1)?.type !== NodeKind.VariableDeclaration)
 			return;
 		const declarator = node as { id?: OxcNode; init?: OxcNode | null };
 		const name =
@@ -345,8 +341,8 @@ export const findStaticCssHelperCallSites = (
 	});
 	if (helpers.size === 0) return [];
 	const callSites: StaticCssHelperCallSite[] = [];
-	walkWithParent(program, (node, _parent, ancestors) => {
-		if (node.type !== NodeKind.CallExpression || !isTopLevelContext(ancestors)) return;
+	walkKindWithParent(program, NodeKind.CallExpression, (node, _parent, ancestors) => {
+		if (!isTopLevelContext(ancestors)) return;
 		const call = node as CallNode;
 		if (call.callee?.type !== NodeKind.Identifier) return;
 		const helper = helpers.get((call.callee as { name?: string }).name ?? "");

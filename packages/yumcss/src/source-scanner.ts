@@ -1,6 +1,7 @@
 import { toOxcNode } from "./oxc-node.ts";
 import { parseSync, rawTransferSupported, type ParseResult, type ParserOptions } from "oxc-parser";
-import { walk, type OxcNode } from "./tw/literal.ts";
+import { type OxcNode } from "./tw/literal.ts";
+import { walkKind } from "./tw/walk-kind.ts";
 import { markParsedProgram } from "./tw/program-index.ts";
 import { NodeKind } from "./ast-node-kind.ts";
 
@@ -404,35 +405,39 @@ export function computeExcludedRanges(
 			excluded.push([comment.start, comment.end]);
 	}
 	const supportedStyleQuasis: Array<[number, number]> = [];
-	walk(parsed.program, (node) => {
-		const n = node as {
-			type?: string;
-			start?: number;
-			end?: number;
-			tag?: { start?: number; end?: number };
-			quasi?: { start?: number; end?: number };
-		};
-		if (typeof n.start !== "number" || typeof n.end !== "number") return;
-		// Comments never appear in the program AST (they are handled separately
-		// via `parsed.comments` above), so there is no comment branch here.
-		if (n.type === NodeKind.TaggedTemplateExpression && n.tag !== undefined) {
-			const tagText = source.slice(n.tag.start ?? 0, n.tag.end ?? 0);
-			if (
-				/^\s*(?:styled\b|css\b|keyframes\b)/.test(tagText) &&
-				typeof n.start === "number" &&
-				typeof n.end === "number" &&
-				typeof n.quasi?.start === "number" &&
-				typeof n.quasi.end === "number"
-			) {
-				// Matchers start at `css`/`styled`, not at the opening backtick.
-				supportedStyleQuasis.push([n.start, n.end]);
-				supportedStyleQuasis.push([n.quasi.start, n.quasi.end]);
+	walkKind(
+		parsed.program,
+		[NodeKind.TaggedTemplateExpression, NodeKind.Literal, NodeKind.TemplateLiteral],
+		(node) => {
+			const n = node as {
+				type?: string;
+				start?: number;
+				end?: number;
+				tag?: { start?: number; end?: number };
+				quasi?: { start?: number; end?: number };
+			};
+			if (typeof n.start !== "number" || typeof n.end !== "number") return;
+			// Comments never appear in the program AST (they are handled separately
+			// via `parsed.comments` above), so there is no comment branch here.
+			if (n.type === NodeKind.TaggedTemplateExpression && n.tag !== undefined) {
+				const tagText = source.slice(n.tag.start ?? 0, n.tag.end ?? 0);
+				if (
+					/^\s*(?:styled\b|css\b|keyframes\b)/.test(tagText) &&
+					typeof n.start === "number" &&
+					typeof n.end === "number" &&
+					typeof n.quasi?.start === "number" &&
+					typeof n.quasi.end === "number"
+				) {
+					// Matchers start at `css`/`styled`, not at the opening backtick.
+					supportedStyleQuasis.push([n.start, n.end]);
+					supportedStyleQuasis.push([n.quasi.start, n.quasi.end]);
+				}
+				return;
 			}
-			return;
-		}
-		if (n.type === NodeKind.Literal || n.type === NodeKind.TemplateLiteral)
-			excluded.push([n.start, n.end]);
-	});
+			if (n.type === NodeKind.Literal || n.type === NodeKind.TemplateLiteral)
+				excluded.push([n.start, n.end]);
+		},
+	);
 	const filtered = excluded
 		.filter(([start, end]) => !supportedStyleQuasis.some(([qs, qe]) => start >= qs && end <= qe))
 		.toSorted((a, b) => a[0] - b[0]);

@@ -1,6 +1,7 @@
 import { NodeKind } from "../ast-node-kind.ts";
 import { identifierName, memberName } from "./ast-walk.ts";
-import { walk, type OxcNode } from "../tw/literal.ts";
+import { type OxcNode } from "../tw/literal.ts";
+import { walkKind } from "../tw/walk-kind.ts";
 
 /** The YumCSS RSD carrier is an explicit CSS source, independent of basenames. */
 export const REACT_STRICT_DOM_SOURCE = "yumcss/react-strict-dom" as const;
@@ -72,8 +73,7 @@ export const findReactStrictDomBindings = (program: OxcNode): ReactStrictDomBind
 	const createCssNames = new Set<string>();
 	const nativePlatformNames = new Set<string>();
 
-	walk(program, (node) => {
-		if (node.type !== NodeKind.ImportDeclaration) return;
+	walkKind(program, NodeKind.ImportDeclaration, (node) => {
 		const declaration = node as ImportDeclaration;
 		if (declaration.source?.value !== REACT_STRICT_DOM_SOURCE) return;
 		for (const specifier of declaration.specifiers ?? []) {
@@ -87,8 +87,7 @@ export const findReactStrictDomBindings = (program: OxcNode): ReactStrictDomBind
 	});
 
 	const cssNames = new Set<string>();
-	walk(program, (node) => {
-		if (node.type !== NodeKind.VariableDeclarator) return;
+	walkKind(program, NodeKind.VariableDeclarator, (node) => {
 		const declaration = node as VariableDeclarator;
 		const binding = identifierName(declaration.id);
 		const init = declaration.init;

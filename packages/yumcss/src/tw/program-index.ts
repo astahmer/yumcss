@@ -1,12 +1,14 @@
 import { NodeKind, VariableDeclarationKindTag } from "../ast-node-kind.ts";
 import type { OxcNode, OxcParentVisitor } from "./literal.ts";
 
-/** A parsed program's typed nodes in depth-first order, each with its parent and depth. */
+/** A parsed program's typed nodes in depth-first order, each with its parent's position (-1 for the root) and depth. */
 interface ProgramIndex {
 	readonly nodes: OxcNode[];
-	readonly parents: (OxcNode | undefined)[];
+	readonly parents: number[];
 	readonly depths: number[];
 	hasVar: boolean;
+	/** Positions by node type, built by the first pass that asks for one type. */
+	kinds?: Map<string, number[]>;
 }
 
 /** Programs decoded from the parser's JSON: trees by construction, so indexing one needs no cycle guard. */
@@ -22,11 +24,11 @@ const isVarDeclaration = (node: OxcNode): boolean =>
 /** The order of `walkTreeWithParent` over a tree, without its cycle guard and its frame objects. */
 const indexParsedProgram = (program: OxcNode, index: ProgramIndex): void => {
 	const pending: object[] = [program];
-	const pendingParents: (OxcNode | undefined)[] = [undefined];
+	const pendingParents: number[] = [-1];
 	const pendingDepths: number[] = [0];
 	while (pending.length > 0) {
 		const current = pending.pop()!;
-		let parent = pendingParents.pop();
+		let parent = pendingParents.pop()!;
 		let depth = pendingDepths.pop()!;
 		const first = pending.length;
 		if (Array.isArray(current)) {
@@ -39,7 +41,7 @@ const indexParsedProgram = (program: OxcNode, index: ProgramIndex): void => {
 				index.parents.push(parent);
 				index.depths.push(depth);
 				if (isVarDeclaration(node)) index.hasVar = true;
-				parent = node;
+				parent = index.nodes.length - 1;
 				depth += 1;
 			}
 			for (const key in node) {
@@ -74,15 +76,42 @@ export const programIndex = (node: unknown): ProgramIndex | undefined => {
 	if (known !== undefined) return known;
 	const index: ProgramIndex = { nodes: [], parents: [], depths: [], hasVar: false };
 	if (parsedPrograms.has(node)) indexParsedProgram(node as OxcNode, index);
-	else
-		walkTreeWithParent(node, (current, parent, ancestors) => {
+	else {
+		/** The position of the last node seen at each depth: one level up is the current node's parent. */
+		const path: number[] = [];
+		walkTreeWithParent(node, (current, _parent, ancestors) => {
+			const depth = ancestors.length;
+			path[depth] = index.nodes.length;
 			index.nodes.push(current);
-			index.parents.push(parent);
-			index.depths.push(ancestors.length);
+			index.parents.push(depth === 0 ? -1 : path[depth - 1]!);
+			index.depths.push(depth);
 			if (isVarDeclaration(current)) index.hasVar = true;
 		});
+	}
 	programIndexes.set(node, index);
 	return index;
+};
+
+const NO_POSITIONS: readonly number[] = [];
+
+/** The positions of the nodes of the given type, or of any of the given types, in walk order. */
+export const positionsOfKind = (
+	index: ProgramIndex,
+	kind: string | readonly string[],
+): readonly number[] => {
+	let kinds = index.kinds;
+	if (kinds === undefined) {
+		kinds = new Map();
+		for (let position = 0; position < index.nodes.length; position++) {
+			const { type } = index.nodes[position]!;
+			const positions = kinds.get(type);
+			if (positions === undefined) kinds.set(type, [position]);
+			else positions.push(position);
+		}
+		index.kinds = kinds;
+	}
+	if (typeof kind === "string") return kinds.get(kind) ?? NO_POSITIONS;
+	return kind.flatMap((one) => kinds.get(one) ?? NO_POSITIONS).toSorted((a, b) => a - b);
 };
 
 /** False only when `node` is a program without a single `var` declaration. */

@@ -57,7 +57,7 @@ export function walkWithParent(node: unknown, visit: OxcParentVisitor): void {
 	for (let position = 0; position < index.nodes.length; position++) {
 		const current = index.nodes[position]!;
 		ancestors.length = index.depths[position]!;
-		visit(current, index.parents[position], ancestors);
+		visit(current, index.nodes[index.parents[position]!], ancestors);
 		ancestors.push(current);
 	}
 }

@@ -1,7 +1,8 @@
 import { toOxcNode } from "../oxc-node.ts";
 import { ImportKindTag, NodeKind } from "../ast-node-kind.ts";
 import { SOURCE_SCANNER_SERVICE } from "../source-scanner.ts";
-import { type OxcNode, walk } from "../tw/literal.ts";
+import { type OxcNode } from "../tw/literal.ts";
+import { walkKind } from "../tw/walk-kind.ts";
 import {
 	CssFactoryKind,
 	type CssFactoryKind as CssFactoryKindType,
@@ -56,8 +57,7 @@ export interface CssFactoryBinding {
 
 export const findCssFactoryBindingsInProgram = (program: OxcNode): readonly CssFactoryBinding[] => {
 	const bindings: CssFactoryBinding[] = [];
-	walk(program, (node) => {
-		if (node.type !== NodeKind.ImportDeclaration) return;
+	walkKind(program, NodeKind.ImportDeclaration, (node) => {
 		const declaration = node as ImportNode;
 		if (declaration.importKind === ImportKindTag.Type) return;
 		const source = declaration.source?.value;

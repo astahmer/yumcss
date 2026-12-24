@@ -1,5 +1,5 @@
 import { bindingIsShadowedInAncestors } from "./css-literal-scope.ts";
-import { walkWithParent } from "../tw/literal.ts";
+import { walkKindWithParent } from "../tw/walk-kind.ts";
 import { toOxcNode } from "../oxc-node.ts";
 import type { Expression } from "oxc-parser";
 import { SOURCE_SCANNER_SERVICE } from "../source-scanner.ts";
@@ -292,8 +292,7 @@ export class CxCallRewriter {
 			}
 		};
 
-		walkWithParent(program, (node, _parent, ancestors) => {
-			if (node.type !== NodeKind.CallExpression) return;
+		walkKindWithParent(program, NodeKind.CallExpression, (node, _parent, ancestors) => {
 			const call = node as CallNode;
 			if (bindingIsShadowedInAncestors(call.callee?.name ?? "", ancestors)) return;
 			if (call.callee?.type !== NodeKind.Identifier || !cxNames.has(call.callee.name ?? "")) return;

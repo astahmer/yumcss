@@ -22,7 +22,7 @@ import { NodeKind, VariableDeclarationKindTag } from "../ast-node-kind.ts";
 import { basename, dirname, resolve } from "node:path";
 import { SOURCE_SCANNER_SERVICE } from "../source-scanner.ts";
 import { createSourceWorkspace } from "../source-workspace.ts";
-import { walk, walkWithParent } from "../tw/literal.ts";
+import { walkKind, walkKindWithParent } from "../tw/walk-kind.ts";
 import { findCxImports, inlineCxCalls } from "./cx-inline.ts";
 import {
 	bindingIsShadowedOrWritten,
@@ -143,8 +143,7 @@ function findTwImports(
 		bindingSources: new Map<string, string>(),
 	};
 
-	walk(program, (node) => {
-		if (node.type !== NodeKind.ImportDeclaration) return;
+	walkKind(program, NodeKind.ImportDeclaration, (node) => {
 		const source = (node as { source?: { value?: string } }).source?.value;
 		if (typeof source !== "string" || !isTwSource(source)) return;
 		for (const specifier of (node as { specifiers?: OxcSpecifier[] }).specifiers ?? []) {
@@ -185,8 +184,7 @@ const findLocalTwFactory = (
 	if (createTwNames.size === 0) return undefined;
 
 	const createTwCalls: string[] = [];
-	walk(program, (node) => {
-		if (node.type !== NodeKind.CallExpression) return;
+	walkKind(program, NodeKind.CallExpression, (node) => {
 		const callee = (node as { callee?: OxcNode | null }).callee;
 		if (callee?.type !== NodeKind.Identifier) return;
 		const name = (callee as { name?: string }).name;
@@ -227,9 +225,8 @@ const findLocalTwFactory = (
 
 	let callSites = 0;
 	let isSafeBinding = true;
-	walkWithParent(program, (node, parent) => {
-		if (node.type !== NodeKind.Identifier || (node as { name?: string }).name !== factory.name)
-			return;
+	walkKindWithParent(program, NodeKind.Identifier, (node, parent) => {
+		if ((node as { name?: string }).name !== factory.name) return;
 		if (node === factory.binding) return;
 		if (
 			parent?.type === NodeKind.CallExpression &&

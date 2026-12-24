@@ -10,6 +10,7 @@ import {
 import { toOxcNode } from "../src/oxc-node.ts";
 import { SOURCE_SCANNER_SERVICE } from "../src/source-scanner.ts";
 import { walkWithParent, type OxcNode } from "../src/tw/literal.ts";
+import { walkKind, walkKindWithParent } from "../src/tw/walk-kind.ts";
 
 const parse = (source: string, file = "sample.tsx"): OxcNode =>
 	toOxcNode(SOURCE_SCANNER_SERVICE.parse({ file, source }).program);
@@ -48,6 +49,47 @@ describe("program index", () => {
 		const guarded = trace(structuredClone(program));
 		expect(guarded.length).toBeGreaterThan(100);
 		expect(trace(program)).toEqual(guarded);
+	});
+
+	type Entry = { node: OxcNode; parent: OxcNode | undefined; ancestors: OxcNode[] };
+	const expectSame = (actual: readonly Entry[], expected: readonly Entry[]): void => {
+		expect(actual).toHaveLength(expected.length);
+		for (const [at, { node, parent, ancestors }] of actual.entries()) {
+			const wanted = expected[at]!;
+			// Identity, not equality: a pass keeps and compares the nodes themselves.
+			expect(node === wanted.node && parent === wanted.parent).toBe(true);
+			expect(ancestors).toHaveLength(wanted.ancestors.length);
+			expect(ancestors.every((ancestor, up) => ancestor === wanted.ancestors[up])).toBe(true);
+		}
+	};
+
+	test.each([
+		["a parsed program", (program: OxcNode) => program],
+		["a copied program", (program: OxcNode) => structuredClone(program)],
+		["a part of a program", (program: OxcNode) => ({ type: "Part", body: program.body })],
+	])("a walk of one type sees what the full walk sees of it: %s", (_name, variant) => {
+		const root = variant(parse(SYNTAX, "syntax.tsx"));
+		const all: Entry[] = [];
+		walkWithParent(root, (node, parent, ancestors) =>
+			all.push({ node, parent, ancestors: [...ancestors] }),
+		);
+		const types = [...new Set(all.map(({ node }) => node.type))];
+		expect(types.length).toBeGreaterThan(40);
+		const some = ["Identifier", "Literal", "NoSuchType", "JSXElement"];
+		for (const kind of [...types, "NoSuchType", some, []]) {
+			const expected = all.filter(({ node }) =>
+				typeof kind === "string" ? node.type === kind : kind.includes(node.type),
+			);
+			const seen: Entry[] = [];
+			walkKindWithParent(root, kind, (node, parent, ancestors) =>
+				seen.push({ node, parent, ancestors: [...ancestors] }),
+			);
+			expectSame(seen, expected);
+			const nodes: OxcNode[] = [];
+			walkKind(root, kind, (node) => nodes.push(node));
+			expect(nodes).toHaveLength(expected.length);
+			expect(nodes.every((node, at) => node === expected[at]!.node)).toBe(true);
+		}
 	});
 
 	test("a program given by a caller may contain a cycle", () => {

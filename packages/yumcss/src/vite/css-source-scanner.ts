@@ -1,7 +1,8 @@
 import { toOxcNode } from "../oxc-node.ts";
 import { SOURCE_SCANNER_SERVICE, type SourceScannerService } from "../source-scanner.ts";
 import { isLiteralKeyframeBody } from "../css/keyframes.ts";
-import { evalLiteral, type OxcNode, walk, walkWithParent } from "../tw/literal.ts";
+import { evalLiteral, type OxcNode } from "../tw/literal.ts";
+import { walkKind, walkKindWithParent } from "../tw/walk-kind.ts";
 import { memberName } from "./ast-walk.ts";
 import type {
 	AuthoredCssImport,
@@ -55,8 +56,7 @@ const isFirstThatWorksImport = (declaration: ImportNode, specifier: OxcSpecifier
 
 export const findFirstThatWorksBindings = (program: OxcNode): ReadonlySet<string> => {
 	const names = new Set<string>();
-	walk(program, (node) => {
-		if (node.type !== NodeKind.ImportDeclaration) return;
+	walkKind(program, NodeKind.ImportDeclaration, (node) => {
 		const declaration = node as ImportNode;
 		for (const specifier of declaration.specifiers ?? []) {
 			if (!isFirstThatWorksImport(declaration, specifier)) continue;
@@ -146,8 +146,7 @@ const isObjectLiteral = (
 
 const collectNames = (program: OxcNode, matchers: readonly (string | RegExp)[]): Set<string> => {
 	const names = new Set<string>();
-	walk(program, (node) => {
-		if (node.type !== NodeKind.ImportDeclaration) return;
+	walkKind(program, NodeKind.ImportDeclaration, (node) => {
 		const declaration = node as ImportNode;
 		const source = declaration.source?.value;
 		if (typeof source !== "string" || !cssSourceMatches(source, matchers)) return;
@@ -164,8 +163,7 @@ const collectNames = (program: OxcNode, matchers: readonly (string | RegExp)[]):
 			.map((binding) => binding.local),
 	);
 	const factoryNames = new Set(factoryBindings.map((binding) => binding.local));
-	walk(program, (node) => {
-		if (node.type !== NodeKind.VariableDeclarator) return;
+	walkKind(program, NodeKind.VariableDeclarator, (node) => {
 		const declarator = node as {
 			id?: { type?: string; name?: string };
 			init?: { type?: string; callee?: { type?: string; name?: string } } | null;
@@ -192,8 +190,7 @@ const collectCssCarrierImportSources = (
 	matchers: readonly (string | RegExp)[],
 ): readonly string[] => {
 	const sources = new Set<string>();
-	walk(program, (node) => {
-		if (node.type !== NodeKind.ImportDeclaration) return;
+	walkKind(program, NodeKind.ImportDeclaration, (node) => {
 		const declaration = node as ImportNode;
 		const source = declaration.source?.value;
 		if (typeof source !== "string" || !cssSourceMatches(source, matchers)) return;
@@ -232,8 +229,7 @@ const findCallSites = (
 	const reactStrictDom = findReactStrictDomBindings(program);
 	const evaluateCall = createFirstThatWorksEvaluator(findFirstThatWorksBindings(program));
 	const resolveLiteralScope = createCssLiteralScopeResolver(program, evaluateCall, names);
-	walkWithParent(program, (node, _parent, ancestors) => {
-		if (node.type !== NodeKind.CallExpression) return;
+	walkKindWithParent(program, NodeKind.CallExpression, (node, _parent, ancestors) => {
 		const call = node as CallNode;
 		const binding =
 			call.callee?.type === NodeKind.Identifier
@@ -263,8 +259,7 @@ const findCallSites = (
 const findVarKeys = (names: ReadonlySet<string>, program: OxcNode): readonly string[] => {
 	if (names.size === 0) return [];
 	const keys = new Set<string>();
-	walk(program, (node) => {
-		if (node.type !== NodeKind.CallExpression) return;
+	walkKind(program, NodeKind.CallExpression, (node) => {
 		const call = node as CallNode;
 		if (call.callee?.type !== NodeKind.MemberExpression) return;
 		const object = (call.callee as { object?: OxcNode | null }).object;
@@ -282,8 +277,7 @@ const findVarKeys = (names: ReadonlySet<string>, program: OxcNode): readonly str
 
 const authoredImports = (code: string, id: string, program: OxcNode): AuthoredCssImport[] => {
 	const imports: AuthoredCssImport[] = [];
-	walk(program, (node) => {
-		if (node.type !== NodeKind.ImportDeclaration) return;
+	walkKind(program, NodeKind.ImportDeclaration, (node) => {
 		const declaration = node as ImportNode;
 		const source = declaration.source?.value;
 		if (typeof source !== "string" || !authoredSpecifier(source)) return;
@@ -471,8 +465,7 @@ export class CssDiagnosticScanner implements CssDiagnosticReporter {
 		const reactStrictDom = findReactStrictDomBindings(parsed);
 		const evaluateCall = createFirstThatWorksEvaluator(findFirstThatWorksBindings(parsed));
 		const resolveLiteralScope = createCssLiteralScopeResolver(parsed, evaluateCall, names);
-		walkWithParent(parsed, (node, _parent, ancestors) => {
-			if (node.type !== NodeKind.CallExpression) return;
+		walkKindWithParent(parsed, NodeKind.CallExpression, (node, _parent, ancestors) => {
 			const call = node as CallNode;
 			if (call.callee?.type !== NodeKind.MemberExpression) return;
 			const object = (call.callee as { object?: OxcNode | null }).object;

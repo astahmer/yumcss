@@ -10,7 +10,8 @@ import { NodeKind } from "../ast-node-kind.ts";
  * `createStack(css)`; without one, this pass is explicitly Tailwind-only.
  */
 import { SOURCE_SCANNER_SERVICE } from "../source-scanner.ts";
-import { evalLiteral, walk, type OxcNode } from "../tw/literal.ts";
+import { evalLiteral, type OxcNode } from "../tw/literal.ts";
+import { walkKind } from "../tw/walk-kind.ts";
 import { stackClasses, stackStyle, type StackProps } from "../stack/index.ts";
 import { isResponsiveValue } from "../stack/responsive.ts";
 import type { YumCSSEngineContext } from "./engine-context.ts";
@@ -230,8 +231,7 @@ export function foldStackElements(
 
 	const targets: FoldTarget[] = [];
 	const classAttribute = options.classAttribute ?? "className";
-	walk(parsed.program, (node) => {
-		if ((node as { type?: string }).type !== NodeKind.JSXElement) return;
+	walkKind(parsed.program, NodeKind.JSXElement, (node) => {
 		const el = node as {
 			openingElement?: Record<string, unknown>;
 			closingElement?: Record<string, unknown>;

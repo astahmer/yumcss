@@ -28,9 +28,8 @@ import {
 	evalLiteralValues,
 	type LiteralConstantScope,
 	type OxcNode,
-	walk,
-	walkWithParent,
 } from "../tw/literal.ts";
+import { walkKind, walkKindWithParent } from "../tw/walk-kind.ts";
 import { collectModuleConstants, type ConstantScope } from "./cx-inline.ts";
 import {
 	createLineIndex,
@@ -155,12 +154,8 @@ export function extractTwConfigFromSources(sources: readonly string[]): TwConfig
 	// can reuse it for runtime cx(). Resolve such identifiers to their
 	// initializer before evaluating.
 	const topLevelConsts = new Map<string, Expression>();
-	walk(result.program, (node) => {
-		if (
-			node.type !== NodeKind.VariableDeclaration ||
-			node.kind !== VariableDeclarationKindTag.Const
-		)
-			return;
+	walkKind(result.program, NodeKind.VariableDeclaration, (node) => {
+		if (node.kind !== VariableDeclarationKindTag.Const) return;
 		// SAFETY: the checked VariableDeclaration node has the Oxc fields used below.
 		for (const declarator of (
 			node as unknown as {
@@ -262,8 +257,7 @@ export function extractTwConfigFromSources(sources: readonly string[]): TwConfig
 	// createTw, so read that named artifact directly instead of making the
 	// runtime entry import the large conflict catalog.
 	config = configFromOptions(resolveConstant("__yumcssRuntimeConfig"));
-	walk(result.program, (node) => {
-		if (node.type !== NodeKind.CallExpression) return;
+	walkKind(result.program, NodeKind.CallExpression, (node) => {
 		const callee = node.callee as OxcNode | null;
 		if (callee?.type !== NodeKind.Identifier || callee.name !== "createTw") return;
 		const argument = (node.arguments as Expression[])[0];
@@ -356,8 +350,7 @@ export function inlineTwCalls(
 	const lines = checkUnresolved ? createLineIndex(code) : undefined;
 	const unresolved: UnresolvedToken[] = [];
 
-	walkWithParent(result.program, (node, _parent, ancestors) => {
-		if (node.type !== NodeKind.CallExpression) return;
+	walkKindWithParent(result.program, NodeKind.CallExpression, (node, _parent, ancestors) => {
 		// SAFETY: the checked CallExpression node has the call fields used below.
 		const call = node as unknown as CallNode;
 		const callee = call.callee;
@@ -368,8 +361,7 @@ export function inlineTwCalls(
 		if (bindingIsShadowedInAncestors(calleeName ?? "", ancestors)) return;
 		if (call.arguments.length !== 1) return;
 		let unsafeConstantRead = false;
-		walkWithParent(call.arguments[0], (reference, parent) => {
-			if (reference.type !== NodeKind.Identifier) return;
+		walkKindWithParent(call.arguments[0], NodeKind.Identifier, (reference, parent) => {
 			const name = (reference as { name?: string }).name;
 			if (name === undefined || !consts.has(name)) return;
 			if (

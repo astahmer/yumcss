@@ -18,7 +18,8 @@ import { collectCxClassCandidates, pushVerifiedCandidate } from "../vite/cx-call
 import { collectModuleConstants } from "../vite/cx-static-evaluator.ts";
 import { tokenHasExactCss, type UnresolvedToken, createLineIndex } from "../vite/unresolved.ts";
 import { extractTwConfigFromSources } from "../vite/inline.ts";
-import { evalLiteral, evalLiteralValues, isTwCall, walk } from "./literal.ts";
+import { evalLiteral, evalLiteralValues, isTwCall } from "./literal.ts";
+import { walkKind } from "./walk-kind.ts";
 
 export interface TwScanOptions {
 	readonly twEntry: string;
@@ -77,7 +78,7 @@ class DefaultTwClassCollector implements TwClassCollector {
 			});
 			const lines = config !== undefined ? createLineIndex(source) : undefined;
 
-			walk(toOxcNode(result.program), (node) => {
+			walkKind(toOxcNode(result.program), NodeKind.CallExpression, (node) => {
 				if (!isTwCall(node)) return;
 				for (const argument of node.arguments) {
 					const styles = evalLiteral(argument);
@@ -146,9 +147,8 @@ class DefaultTwClassCollector implements TwClassCollector {
 						),
 					);
 					const verified = new Set<string>();
-					walk(toOxcNode(result.program), (node) => {
+					walkKind(toOxcNode(result.program), NodeKind.CallExpression, (node) => {
 						if (
-							node.type !== NodeKind.CallExpression ||
 							node.callee === null ||
 							typeof node.callee !== "object" ||
 							(node.callee as { type?: string; name?: string }).type !== NodeKind.Identifier ||

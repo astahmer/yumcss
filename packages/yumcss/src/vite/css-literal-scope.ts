@@ -1,10 +1,6 @@
 import { NodeKind, VariableDeclarationKindTag } from "../ast-node-kind.ts";
-import {
-	evalLiteral,
-	type LiteralCallEvaluator,
-	type OxcNode,
-	walkWithParent,
-} from "../tw/literal.ts";
+import { evalLiteral, type LiteralCallEvaluator, type OxcNode } from "../tw/literal.ts";
+import { walkKindWithParent } from "../tw/walk-kind.ts";
 import { mayDeclareVar } from "../tw/program-index.ts";
 
 interface RangedNode extends OxcNode {
@@ -46,6 +42,16 @@ interface ScopeLayer {
 	readonly bindings: ReadonlySet<string>;
 	readonly values: Map<string, unknown>;
 }
+
+/** What a constant's safety depends on: every write, and every use of a name. */
+const WRITES_AND_USES = [
+	NodeKind.AssignmentExpression,
+	NodeKind.ForInStatement,
+	NodeKind.ForOfStatement,
+	NodeKind.UpdateExpression,
+	NodeKind.UnaryExpression,
+	NodeKind.Identifier,
+];
 
 const blockScopeDataCache = new WeakMap<OxcNode, BlockScopeData>();
 const functionScopeBindingsCache = new WeakMap<OxcNode, ReadonlySet<string>>();
@@ -265,8 +271,7 @@ const collectVarBindings = (root: OxcNode, names: Set<string>): void => {
 
 const initializerReferences = (node: OxcNode, known: ReadonlySet<string>): Set<string> => {
 	const needed = new Set<string>();
-	walkWithParent(node, (candidate, parent) => {
-		if (candidate.type !== NodeKind.Identifier) return;
+	walkKindWithParent(node, NodeKind.Identifier, (candidate, parent) => {
 		const name = (candidate as { name?: string }).name;
 		if (name === undefined || !known.has(name)) return;
 		if (
@@ -529,8 +534,7 @@ const collectUnsafeObjectBindings = (
 		}
 		return expression;
 	};
-	walkWithParent(program, (node) => {
-		if (node.type !== NodeKind.VariableDeclarator) return;
+	walkKindWithParent(program, NodeKind.VariableDeclarator, (node) => {
 		const variable = node as VariableDeclaratorNode;
 		const name =
 			variable.id?.type === NodeKind.Identifier
@@ -589,7 +593,7 @@ const collectUnsafeObjectBindings = (
 			}
 		}
 	};
-	walkWithParent(program, (node, parent, ancestors) => {
+	walkKindWithParent(program, WRITES_AND_USES, (node, parent, ancestors) => {
 		if (node.type === NodeKind.AssignmentExpression) {
 			const targets = new Set<string>();
 			assignmentTargets((node as { left?: OxcNode }).left, targets);

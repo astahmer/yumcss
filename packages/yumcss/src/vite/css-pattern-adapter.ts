@@ -1,4 +1,5 @@
-import { evalLiteral, type OxcNode, walk, walkWithParent } from "../tw/literal.ts";
+import { evalLiteral, type OxcNode } from "../tw/literal.ts";
+import { walkKind, walkKindWithParent } from "../tw/walk-kind.ts";
 import { resolveDesignStyle } from "../design/resolve.ts";
 import type {
 	CssPatternAdapter,
@@ -136,8 +137,7 @@ export class YumCSSPatternAdapter implements CssPatternAdapter {
 	extract(code: string, id: string, preset: CssPreset): readonly ExtractedCssStyle[] {
 		const parsed = this.scanner.parse(code, id);
 		const imported = new Map<string, string>();
-		walk(parsed, (node) => {
-			if (node.type !== NodeKind.ImportDeclaration) return;
+		walkKind(parsed, NodeKind.ImportDeclaration, (node) => {
 			const declaration = node as {
 				source?: { value?: string };
 				specifiers?: Array<{
@@ -163,8 +163,7 @@ export class YumCSSPatternAdapter implements CssPatternAdapter {
 		const evaluateCall = createFirstThatWorksEvaluator(findFirstThatWorksBindings(parsed));
 		const resolveLiteralScope = createCssLiteralScopeResolver(parsed, evaluateCall);
 		const sources: ExtractedCssStyle[] = [];
-		walkWithParent(parsed, (node, _parent, ancestors) => {
-			if (node.type !== NodeKind.JSXElement) return;
+		walkKindWithParent(parsed, NodeKind.JSXElement, (node, _parent, ancestors) => {
 			// SAFETY: the checked JSXElement tag guarantees the Oxc fields used below.
 			const element = node as unknown as JsxElement;
 			const local = element.openingElement?.name?.name;

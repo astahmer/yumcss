@@ -7,13 +7,8 @@ import { createTokenVariableName } from "../css/token-variable-names.ts";
 import { createVarCompiler } from "../css/var-compiler.ts";
 import { tokenNameAliases } from "../lib/token-path.ts";
 import { resolveDesignStyle } from "../design/resolve.ts";
-import {
-	evalLiteral,
-	type LiteralCallEvaluator,
-	type OxcNode,
-	walk,
-	walkWithParent,
-} from "../tw/literal.ts";
+import { evalLiteral, type LiteralCallEvaluator, type OxcNode, walk } from "../tw/literal.ts";
+import { walkKind, walkKindWithParent } from "../tw/walk-kind.ts";
 import type { ClassNameStrategy } from "../css/class-name-strategy.ts";
 import type { CssCallRewriter, CssPreset, InlineCssResult } from "./css-extraction-contracts.ts";
 import { SOURCE_SCANNER_SERVICE } from "../source-scanner.ts";
@@ -204,8 +199,7 @@ export class StaticCssCallRewriter implements CssCallRewriter {
 				.map(({ local }) => local),
 		);
 		const unsafeCssNames = new Set(unsafeFactoryNames);
-		walk(toOxcNode(parsed), (node) => {
-			if (node.type !== NodeKind.VariableDeclarator) return;
+		walkKind(toOxcNode(parsed), NodeKind.VariableDeclarator, (node) => {
 			const declarator = node as {
 				id?: { name?: string };
 				init?: OxcNode | null;
@@ -237,8 +231,7 @@ export class StaticCssCallRewriter implements CssCallRewriter {
 			),
 		);
 		const usedIdentifiers = new Set<string>();
-		walk(toOxcNode(parsed), (node) => {
-			if (node.type !== NodeKind.Identifier) return;
+		walkKind(toOxcNode(parsed), NodeKind.Identifier, (node) => {
 			const name = (node as { name?: string }).name;
 			if (name !== undefined) usedIdentifiers.add(name);
 		});
@@ -278,8 +271,7 @@ export class StaticCssCallRewriter implements CssCallRewriter {
 		};
 		const edits: Array<{ start: number; end: number; text: string }> = [];
 		const consumedCallStarts = new Set<number>();
-		walkWithParent(parsed, (node, parent, ancestors) => {
-			if (node.type !== NodeKind.CallExpression) return;
+		walkKindWithParent(parsed, NodeKind.CallExpression, (node, parent, ancestors) => {
 			const call = node as CallNode;
 			const binding =
 				call.callee?.type === NodeKind.Identifier
@@ -912,8 +904,7 @@ export const markCssFactoryCallsPure = (code: string, id: string): string => {
 	if (bindings.length === 0) return code;
 	const factoryNames = new Set(bindings.map((binding) => binding.local));
 	const starts: number[] = [];
-	walk(program, (node) => {
-		if (node.type !== NodeKind.CallExpression) return;
+	walkKind(program, NodeKind.CallExpression, (node) => {
 		const call = node as {
 			start?: number;
 			callee?: { type?: string; name?: string };
