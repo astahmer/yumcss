@@ -327,9 +327,10 @@ let rawTransfer: boolean | undefined;
  * costs far more than the parse. Raw transfer reads the same tree from the parser's memory. It reserves 6 GiB of address
  * space without using it, so a process that may not do that keeps the JSON. So does a file that may escape a JSX name
  * (`<\u{54}ag/>`): the JSON decodes or refuses that name, while the memory holds its spelling and reports no error.
+ * Windows keeps the JSON too: it may count the reserved space as used memory, which nobody has measured.
  */
 const parseProgram = (file: string, source: string, options: ParserOptions): ParseResult => {
-	rawTransfer ??= rawTransferSupported();
+	rawTransfer ??= rawTransferSupported() && process.platform !== "win32";
 	if (rawTransfer && (options.lang === "ts" || !source.includes("\\u"))) {
 		// oxc-parser reads this option but leaves it out of its types.
 		const rawOptions = { ...options, experimentalRawTransfer: true };
