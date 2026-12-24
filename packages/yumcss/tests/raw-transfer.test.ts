@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 const SYNTAX = `"use client";
 import a, { type B, c as d } from "x";
-const text = "é 😀 \\u0041 \\uD800", big = 12n, pattern = /x[/]\\p{L}/gu, short = { a, text };
+const text = "é 😀", big = 12n, pattern = /x[/]\\p{L}/gu, short = { a, text };
 export const el = <A.B key="k" {...rest}>{[1, , 1e400, \`t\${a}u\`]}<>é text</></A.B>;
 class K<T> extends L implements M { static { var s = 1; } #p?: T; @dec() get [q]() { return this.#p!; } }
 export type U = { [P in keyof B]?: B[P] } & Record<string, (x: number) => void>;
@@ -16,6 +16,7 @@ const vite = resolve(import.meta.dirname, "../src/vite");
 const samples = [
 	["syntax.tsx", SYNTAX],
 	["syntax.jsx", `export const el = <p title="é">{/a/u}{2n}</p>;`],
+	["escapes.ts", String.raw`const text = "\u0041 \uD800", \u{54}heme = 1;`],
 	["broken.ts", "const = ;"],
 	...readdirSync(vite)
 		.filter((name) => name.endsWith(".ts"))
@@ -51,6 +52,17 @@ describe("raw transfer", () => {
 			expect(actual.program, file).toStrictEqual(expected.program);
 			expect(actual.errors.length, file).toBe(expected.errors.length);
 		}
+	});
+
+	test("decodes or refuses an escaped JSX name as the JSON does", async () => {
+		const parse = await freshScanner();
+		const escaped = "export const el = <\\u0054ag/>;";
+		expect(parse({ file: "a.tsx", source: escaped }).program).toStrictEqual(
+			fromJson("a.tsx", escaped).program,
+		);
+		const braced = "export const el = <\\u{54}ag/>;";
+		expect(() => fromJson("b.tsx", braced).program).toThrow(SyntaxError);
+		expect(() => parse({ file: "b.tsx", source: braced }).program).toThrow(SyntaxError);
 	});
 
 	test("falls back to the JSON when the address space cannot be reserved", async () => {

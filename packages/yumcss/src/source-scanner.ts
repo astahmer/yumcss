@@ -325,11 +325,12 @@ let rawTransfer: boolean | undefined;
 /**
  * oxc parses in a few milliseconds, then hands the tree over as JSON (about 25 bytes per source byte), and reading that
  * costs far more than the parse. Raw transfer reads the same tree from the parser's memory. It reserves 6 GiB of address
- * space without using it, so a process that may not do that keeps the JSON.
+ * space without using it, so a process that may not do that keeps the JSON. So does a file that may escape a JSX name
+ * (`<\u{54}ag/>`): the JSON decodes or refuses that name, while the memory holds its spelling and reports no error.
  */
 const parseProgram = (file: string, source: string, options: ParserOptions): ParseResult => {
 	rawTransfer ??= rawTransferSupported();
-	if (rawTransfer) {
+	if (rawTransfer && (options.lang === "ts" || !source.includes("\\u"))) {
 		// oxc-parser reads this option but leaves it out of its types.
 		const rawOptions = { ...options, experimentalRawTransfer: true };
 		try {
